@@ -30,11 +30,13 @@ python manage.py createsuperuser
 
 ## Telegram Mini App
 
-В [BotFather](https://t.me/BotFather) включите [Main Mini App](https://core.telegram.org/bots/webapps#launching-the-main-mini-app). Укажите внешний HTTPS-адрес маршрута Django `telegram` с завершающим слешем. Для сайта под префиксом путь будет `/movieswipe/telegram/`. Кнопку чата можно настроить через [setChatMenuButton](https://core.telegram.org/bots/api#setchatmenubutton), указав ссылку `https://t.me/USERNAME?startapp` своего бота.
+В [BotFather](https://t.me/BotFather) включите [Main Mini App](https://core.telegram.org/bots/webapps#launching-the-main-mini-app). Укажите внешний HTTPS-адрес маршрута Django `telegram` с завершающим слешем. Для сайта под префиксом путь будет `/movieswipe/telegram/`. Кнопку чата можно настроить через [setChatMenuButton](https://core.telegram.org/bots/api#setchatmenubutton), указав прямой HTTPS-адрес маршрута запуска. Ссылку `https://t.me/USERNAME?startapp` можно использовать отдельно для запуска из чата.
 
 Храните имя без @ в `TELEGRAM_BOT_NAME` и токен в `TELEGRAM_BOT_TOKEN`. На VPS эти переменные вынесены в отдельный файл `/etc/movieswipe-telegram.env` с владельцем root и правами 0600. Только веб-служба получает этот файл через параметр `EnvironmentFile=-/etc/movieswipe-telegram.env` в разделе `[Service]` дополнения systemd. После изменения конфигурации выполните `sudo systemctl daemon-reload` и `sudo systemctl restart movieswipe.service`. При отсутствии переменных веб-сайт доступен, маршрут запуска возвращает 404.
 
-Соберите статику, включая `cinema/telegram.js`. Прокси должен передавать политику Content-Security-Policy из Django без второго заголовка, запрещающего загрузку Telegram. Отдельная политика для Mini App разрешает скрипт Telegram и встраивание в Telegram Web. Обычная версия и админка сохраняют запрет на встраивание. Проверяйте запуск и ссылку на комнату внутри Telegram. В обычном браузере на странице запуска есть переход к веб-версии.
+После установки зависимостей и миграций соберите статику, включая `cinema/telegram.js`. Если контейнер Nginx использует отдельный каталог, синхронизируйте с ним файлы и проверьте содержимое JS и CSS по HTTPS. Прокси должен передавать политику Content-Security-Policy из Django без второго заголовка, запрещающего загрузку Telegram. Отдельная политика для Mini App разрешает скрипт Telegram и встраивание в Telegram Web. Обычная версия и админка сохраняют запрет на встраивание. Проверяйте запуск и ссылку на комнату внутри Telegram. В обычном браузере на странице запуска есть переход к веб-версии.
+
+Если внешний скрипт Telegram не загрузился, страница запуска пробует передать подписанные данные из фрагмента URL через обычную форму. Проверки подписи, возраста и CSRF сохраняются. Для диагностики проверьте вход из меню и из приглашения на Android и на ПК. Не записывайте initData в журналы.
 
 ## Ежедневное обновление каталога
 

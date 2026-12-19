@@ -1,10 +1,10 @@
-# Развёртывание под /movieswipe/
+# Развёртывание MovieSwipe на отдельном домене
 
 Пример рассчитан на Ubuntu, Python 3.12 и Nginx, который завершает HTTPS на том же хосте. Перед установкой проверьте свободный порт, активный сайт, сертификат и его продление. Сохраните текущую конфигурацию Nginx. На машине с действующим ботом используйте отдельного системного пользователя movieswipe без интерактивного входа.
 
 1. Поместите чистую копию репозитория в `/srv/movieswipe/app`. Создайте виртуальное окружение `python3.12 -m venv /srv/movieswipe/venv` и установите зависимости через `/srv/movieswipe/venv/bin/python -m pip install -r requirements.txt` из каталога приложения.
 2. Создайте каталог данных `/var/lib/movieswipe`, владелец movieswipe, права 0700. Выдайте пользователю приложения доступ на чтение к исходникам и запуску Gunicorn. Каталог staticfiles должен быть доступен для записи при сборке и для чтения Nginx.
-3. Подготовьте `/etc/movieswipe.env`, доступный только root и группе movieswipe. Укажите отдельный случайный SECRET_KEY, DEBUG=False, ALLOWED_HOSTS с реальным именем или IP без схемы и порта, APP_PREFIX=/movieswipe, DATABASE_PATH=/var/lib/movieswipe/db.sqlite3 и TMDB_TOKEN для реального каталога. Не используйте локальный ключ разработки.
+3. Подготовьте `/etc/movieswipe.env`, доступный только root и группе movieswipe. Укажите отдельный случайный SECRET_KEY, DEBUG=False, ALLOWED_HOSTS с реальным именем или IP без схемы и порта, пустой `APP_PREFIX=`, DATABASE_PATH=/var/lib/movieswipe/db.sqlite3 и TMDB_TOKEN для реального каталога. Не используйте локальный ключ разработки.
 4. Из каталога проекта выполните под пользователем movieswipe с загруженным окружением следующие команды. В production при обновлении сначала сделайте резервную копию базы.
 
 ```bash
@@ -22,7 +22,7 @@ python manage.py createsuperuser
 Без токена для демонстрации доступна команда `python manage.py sync_titles --demo`. Не вводите секреты в публичных файлах. В production Django ожидает HTTPS от доверенного прокси. Опции HSTS для всех поддоменов и включения в preload по умолчанию выключены. Предупреждения W005 и W021 ожидаемы. Не включайте их для общего хоста без согласования с владельцами остальных сервисов.
 
 5. Проверьте пути в [movieswipe.service](movieswipe.service), установите unit в /etc/systemd/system и выполните `sudo systemctl daemon-reload`, затем `sudo systemctl enable --now movieswipe`. Проверьте `systemctl status movieswipe` и логи.
-6. Добавьте [правила маршрутизации](nginx-location.conf) внутрь существующего блока HTTPS. Завершающий слеш в proxy_pass срезает префикс перед передачей запроса Django. При обычном Nginx проверьте `sudo nginx -t` до перезагрузки конфигурации.
+6. Добавьте [правила маршрутизации](nginx-location.conf) внутрь выделенного блока HTTPS для домена. Запросы к Django передаются без изменения пути. При обычном Nginx проверьте `sudo nginx -t` до перезагрузки конфигурации.
 
 **Если Nginx в Docker.** 127.0.0.1 внутри контейнера обычно указывает на сам контейнер. Шаблон выше нельзя применять без адаптации. Один из вариантов — примонтировать выделенный каталог сокета Gunicorn в Nginx, заменить bind на unix-сокет, дать группе Nginx доступ к сокету и использовать именованный upstream с этим сокетом. Примонтируйте staticfiles только для чтения, проверьте конфигурацию внутри контейнера. Не публикуйте порт Gunicorn в интернете.
 
@@ -30,13 +30,15 @@ python manage.py createsuperuser
 
 ## Домен MovieSwipe
 
-На действующем VPS оба имени `movieswipe.fun` и `www.movieswipe.fun` указывают на один IPv4. Отдельный виртуальный хост Nginx перенаправляет HTTP и www на HTTPS без www. Для главной действует [отдельное правило](nginx-home.conf). Включите его внутри HTTPS-блока домена вместо прежнего редиректа с корня. Остальные пути остаются под `/movieswipe/`. В Django значение `APP_PREFIX=/movieswipe` сохраняется, в `ALLOWED_HOSTS` перечислены основной домен и прежний IP. Прокси передаёт в Django имя соответствующего хоста, чтобы ссылки в приглашениях и QR-кодах совпадали с адресом комнаты.
+На действующем VPS оба имени `movieswipe.fun` и `www.movieswipe.fun` указывают на один IPv4. Отдельный виртуальный хост Nginx перенаправляет HTTP и www на HTTPS без www. В Django оставьте `APP_PREFIX=` пустым. Статика доступна по `/static/`, сеансовые и CSRF cookies действуют от корня домена.
 
-Сертификат для двух имён выпускается через Certbot с подтверждением по HTTP. Путь `/.well-known/acme-challenge/` на обоих именах обслуживается из общего каталога проверки. Таймер `movieswipe-cert.timer` ежедневно запускает проверку продления. Состояние можно проверить командами `systemctl list-timers movieswipe-cert.timer` и `journalctl -u movieswipe-cert.service`. После обновления проверьте HTTPS, статику, вход в админку и маршрут `/movieswipe/telegram/` на новом домене.
+Чтобы сохранить приглашения, включите [правила старых ссылок](nginx-legacy.conf) в HTTPS-блок домена и в прежний блок IP вместо старого прокси MovieSwipe. В общей конфигурации IP не меняйте корневой маршрут другого сайта. Код 308 сохраняет метод запроса. Проверьте переход с `/movieswipe/list/` на `/list/` и сохранение поисковых параметров каталога. Для другой установки замените целевой домен в правилах.
+
+Сертификат для двух имён выпускается через Certbot с подтверждением по HTTP. Путь `/.well-known/acme-challenge/` на обоих именах обслуживается из общего каталога проверки. Таймер `movieswipe-cert.timer` ежедневно запускает проверку продления. Состояние можно проверить командами `systemctl list-timers movieswipe-cert.timer` и `journalctl -u movieswipe-cert.service`. После обновления проверьте HTTPS, статику, вход в админку и маршрут `/telegram/` на новом домене.
 
 ## Telegram Mini App
 
-В [BotFather](https://t.me/BotFather) включите [Main Mini App](https://core.telegram.org/bots/webapps#launching-the-main-mini-app). Укажите внешний HTTPS-адрес маршрута Django `telegram` с завершающим слешем. Для сайта под префиксом путь будет `/movieswipe/telegram/`. Кнопку чата можно настроить через [setChatMenuButton](https://core.telegram.org/bots/api#setchatmenubutton), указав прямой HTTPS-адрес маршрута запуска. Ссылку `https://t.me/USERNAME?startapp` можно использовать отдельно для запуска из чата.
+В [BotFather](https://t.me/BotFather) включите [Main Mini App](https://core.telegram.org/bots/webapps#launching-the-main-mini-app). Укажите внешний HTTPS-адрес маршрута Django `telegram` с завершающим слешем. Для MovieSwipe укажите `https://movieswipe.fun/telegram/`. Кнопку чата можно настроить через [setChatMenuButton](https://core.telegram.org/bots/api#setchatmenubutton), указав прямой HTTPS-адрес маршрута запуска. Ссылку `https://t.me/USERNAME?startapp` можно использовать отдельно для запуска из чата.
 
 Храните имя без @ в `TELEGRAM_BOT_NAME` и токен в `TELEGRAM_BOT_TOKEN`. На VPS эти переменные вынесены в отдельный файл `/etc/movieswipe-telegram.env` с владельцем root и правами 0600. Только веб-служба получает этот файл через параметр `EnvironmentFile=-/etc/movieswipe-telegram.env` в разделе `[Service]` дополнения systemd. После изменения конфигурации выполните `sudo systemctl daemon-reload` и `sudo systemctl restart movieswipe.service`. При отсутствии переменных веб-сайт доступен, маршрут запуска возвращает 404.
 
@@ -66,7 +68,7 @@ sudo journalctl -u movieswipe-sync.service -n 20 --no-pager
 
 ## Постеры и фоны
 
-Django отдаёт файлы по пути `/movieswipe/images/` через существующий маршрут прокси. Пользователь movieswipe должен иметь право создавать подкаталог `tmdb-images` рядом с базой SQLite. Публиковать весь каталог базы через Nginx нельзя.
+Django отдаёт файлы по пути `/images/` через существующий маршрут прокси. Пользователь movieswipe должен иметь право создавать подкаталог `tmdb-images` рядом с базой SQLite. Публиковать весь каталог базы через Nginx нельзя.
 
 После первого развёртывания выполните `python manage.py cache_images` в окружении службы от имени movieswipe. Повторный запуск пропускает скачанные файлы. Проверьте счётчики для размеров w500 и w1280 и откройте постер из каталога. После успешного импорта из TMDB команда sync_titles запускает загрузку автоматически. Для демо команду запускают отдельно. Серверу нужен исходящий HTTPS к image.tmdb.org.
 

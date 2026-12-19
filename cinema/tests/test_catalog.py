@@ -58,6 +58,33 @@ class CatalogTests(TestCase):
         self.assertEqual(Title.objects.get(name="Сериал").runtime_min, 42)
         self.assertEqual(Title.objects.get(name="Новый перевод").genres.get().name, "Драма")
 
+    def test_overlapping_pages_are_skipped_within_each_format(self):
+        client = Mock()
+        client.genres.return_value = {}
+        client.page.return_value = [
+            {"id": 7, "name": "Сериал", "title": "Фильм", "genre_ids": []}
+        ]
+        client.runtime.return_value = 40
+        self.assertEqual(sync_catalog(client, 2), {"created": 2, "skipped": 2})
+        self.assertEqual(sync_catalog(client, 2), {"updated": 2, "skipped": 2})
+        self.assertEqual(Title.objects.count(), 2)
+        self.assertEqual(client.runtime.call_count, 2)
+
+    def test_missing_runtime_on_refresh_preserves_previous_duration(self):
+        client = Mock()
+        client.genres.return_value = {}
+        client.page.return_value = [{"id": 7, "title": "Фильм", "genre_ids": []}]
+        client.runtime.return_value = None
+        title = Title.objects.create(
+            media_type="movie", tmdb_id=7, name="Кино", runtime_min=85
+        )
+        Title.objects.update(updated_at="2020-01-01T00:00:00Z")
+        sync_catalog(client, 1)
+        client.runtime.assert_called_once_with("movie", 7)
+        title.refresh_from_db()
+        self.assertEqual(title.runtime_min, 85)
+        self.assertEqual(title.name, "Фильм")
+
     def test_disconnected_keeps_existing_deck(self):
         seed_catalog()
         for error in [requests.Timeout(), requests.ConnectionError()]:

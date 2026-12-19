@@ -75,13 +75,15 @@ def sync_catalog(client, pages):
     counts = Counter()
     for kind in Media.values:
         names = client.genres(kind)
+        seen = set()
         for page in range(1, pages + 1):
             for row in client.page(kind, page):
                 fields = parse_row(row, kind)
-                if fields is None:
+                if fields is None or row["id"] in seen:
                     counts["skipped"] += 1
                     continue
                 key = row["id"]
+                seen.add(key)
                 existing = Title.objects.filter(
                     media_type=kind, tmdb_id=key, demo=False
                 ).first()
@@ -93,9 +95,10 @@ def sync_catalog(client, pages):
                     runtime = existing.runtime_min
                 else:
                     runtime = client.runtime(kind, key)
-                fields["runtime_min"] = (
-                    runtime if type(runtime) is int and 0 < runtime < 32768 else None
-                )
+                if type(runtime) is int and 0 < runtime < 32768:
+                    fields["runtime_min"] = runtime
+                else:
+                    fields["runtime_min"] = existing.runtime_min if existing else None
                 fields["demo"] = False
                 genres = {i: names[i] for i in row["genre_ids"] if i in names}
                 counts[store_title(kind, key, fields, genres)] += 1

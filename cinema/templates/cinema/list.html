@@ -1,0 +1,5 @@
+{% extends "cinema/base.html" %}
+{% block title %}Мой список{% endblock %}
+{% block content %}<section class="wrap room"><h1>Мой список</h1>{% include "cinema/likes.html" %}
+{% if history %}<h2>Последние раунды</h2>{% for entry in history %}<a class="member" href="{% url 'room' entry.code %}">{{ entry.get_mode_display }} · {{ entry.get_media_type_display }}<small>{{ entry.created_at|date:"d.m" }}</small><span>{{ entry.get_state_display }} →</span></a>{% endfor %}{% endif %}
+<a class="primary fit" href="{% url 'setup' 'solo' %}">Начать подбор</a></section>{% endblock %}

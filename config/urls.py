@@ -1,4 +1,16 @@
 from django.contrib import admin
 from django.urls import path
+from django.views.generic import TemplateView
 
-urlpatterns = [path("admin/", admin.site.urls)]
+from cinema import views
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("", views.home, name="home"),
+    path("about/", TemplateView.as_view(template_name="cinema/about.html"), name="about"),
+    path("list/", views.watchlist, name="list"),
+    path("new/<slug:mode>/", views.setup, name="setup"),
+    path("r/<slug:code>/", views.room, name="room"),
+    path("r/<slug:code>/status/", views.progress, name="progress"),
+    path("r/<slug:code>/<slug:operation>/", views.action, name="action"),
+]

@@ -1,0 +1,141 @@
+from django.contrib import messages
+from django.http import Http404, HttpResponseBadRequest, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
+
+from .forms import JoinForm, ResultForm, RoomForm, VoteForm
+from .models import Media, Room, Title, Viewer, Vote
+from .services import rooms
+from .services.matching import MatchEngine
+from .services.recommendations import personal_list, recommendations
+
+
+def viewer_for(request):
+    if key := request.session.get("viewer"):
+        if viewer := Viewer.objects.filter(pk=key).first():
+            return viewer
+    viewer = Viewer.objects.create()
+    request.session["viewer"] = str(viewer.pk)
+    return viewer
+
+
+@require_GET
+def home(request):
+    titles = Title.objects.prefetch_related("genres").order_by("id")
+    recent = (
+        Room.objects.filter(members__viewer_id=request.session.get("viewer"))
+        .exclude(state=Room.State.DONE)
+        .order_by("-created_at")
+        .first()
+    )
+    return render(
+        request,
+        "cinema/home.html",
+        {
+            "titles": titles,
+            "recent": recent,
+            "features": titles.exclude(backdrop_path="").filter(media_type=Media.MOVIE)[:3],
+        },
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def setup(request, mode):
+    if mode not in Room.Mode.values:
+        raise Http404
+    form = RoomForm(request.POST if request.method == "POST" else None, mode=mode)
+    if form.is_valid():
+        try:
+            created = rooms.create(viewer_for(request), mode, form.cleaned_data)
+        except rooms.RoomError as error:
+            form.add_error(None, str(error))
+        else:
+            return redirect("room", code=created.code)
+    return render(
+        request,
+        "cinema/setup.html",
+        {"form": form, "mode": Room.Mode(mode), "has_data": Title.objects.exists()},
+    )
+
+
+@require_http_methods(["GET", "POST"])
+def room(request, code):
+    current = get_object_or_404(Room, code=code)
+    member = current.members.filter(viewer_id=request.session.get("viewer")).first()
+    if not member:
+        form = JoinForm(request.POST if request.method == "POST" else None)
+        if form.is_valid():
+            try:
+                rooms.join(code, viewer_for(request), form.cleaned_data["name"])
+            except rooms.RoomError as error:
+                form.add_error(None, str(error))
+            else:
+                return redirect("room", code=code)
+        return render(
+            request,
+            "cinema/join.html",
+            {"room": current, "form": form, "open": rooms.can_join(current)},
+        )
+    context = {
+        "room": current,
+        "owner": member.viewer_id == current.owner_id,
+        "member": member,
+        **rooms.progress(current),
+    }
+    if current.state == Room.State.LOBBY:
+        context["invite"] = request.build_absolute_uri(reverse("room", args=[code]))
+    elif current.state == Room.State.ACTIVE:
+        context.update(rooms.current_card(current, member, request.GET.get("edit") == "1"))
+    elif current.mode == Room.Mode.SOLO:
+        context.update(recommendations(member.viewer, current.media_type))
+    else:
+        context["results"] = MatchEngine(current).rank()
+    return render(request, "cinema/room.html", context)
+
+
+@require_GET
+def progress(request, code):
+    current = get_object_or_404(
+        Room, code=code, members__viewer_id=request.session.get("viewer")
+    )
+    return JsonResponse({"revision": rooms.progress(current)["revision"]})
+
+
+@require_POST
+def action(request, code, operation):
+    handlers = {
+        "start": (None, rooms.start),
+        "vote": (VoteForm, rooms.vote),
+        "result": (ResultForm, rooms.change_result),
+    }
+    if operation not in handlers:
+        raise Http404
+    form_class, handler = handlers[operation]
+    form = form_class(request.POST) if form_class else None
+    if form and not form.is_valid():
+        return HttpResponseBadRequest("Некорректные данные.")
+    viewer = get_object_or_404(Viewer, pk=request.session.get("viewer"))
+    try:
+        handler(code, viewer, **(form.cleaned_data if form else {}))
+    except rooms.RoomError as error:
+        messages.error(request, str(error))
+    return redirect("room", code=code)
+
+
+@require_GET
+def watchlist(request):
+    viewer = Viewer.objects.filter(pk=request.session.get("viewer")).first()
+    votes = personal_list(viewer) if viewer else {}
+    return render(
+        request,
+        "cinema/list.html",
+        {
+            "likes": [t for t, v in votes.items() if v == Vote.Choice.YES],
+            "history": Room.objects.filter(members__viewer=viewer).order_by("-created_at")[
+                :10
+            ]
+            if viewer
+            else [],
+        },
+    )

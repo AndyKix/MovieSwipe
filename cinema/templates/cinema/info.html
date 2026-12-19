@@ -1,0 +1,3 @@
+<h2>{{ item.name }}</h2><p class="meta">{% if item.release_date %}{{ item.release_date|date:"Y" }} · {% endif %}{{ item.duration }}</p>
+<div class="tags">{% for genre in item.genres.all %}<span>{{ genre.name }}</span>{% endfor %}</div>
+<p class="synopsis">{{ item.overview|default:"Описание пока недоступно." }}</p>

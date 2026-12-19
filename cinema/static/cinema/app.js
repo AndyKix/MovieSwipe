@@ -1,0 +1,146 @@
+"use strict";
+
+const find = (selector) => document.querySelector(selector);
+const all = (selector) => [...document.querySelectorAll(selector)];
+
+function setupDeck() {
+    const form = find('#settings');
+    if (!form) return;
+    function setMedia() {
+        const media = form.elements.media_type.value;
+        all('[data-genre]').forEach(label => {
+            label.hidden = label.dataset.genre !== media;
+            label.querySelector('input').disabled = label.hidden;
+        });
+        find('#duration-label').textContent = media === 'tv' ? '1 серия до, мин' : 'Фильм до, мин';
+    }
+    form.addEventListener('change', setMedia);
+    setMedia();
+}
+
+function landing() {
+    const scenes = all('.scene');
+    let active = 0;
+    all('[data-scene]').forEach(button => button.onclick = () => {
+        scenes[active].hidden = true;
+        active = (active + Number(button.dataset.scene) + scenes.length) % scenes.length;
+        scenes[active].hidden = false;
+    });
+    const strip = find('.strip');
+    all('[data-filter]').forEach(button => button.onclick = () => {
+        all('[data-filter]').forEach(tab => {
+            tab.classList.toggle('selected', tab === button);
+            tab.setAttribute('aria-pressed', String(tab === button));
+        });
+        all('.tile').forEach(tile => tile.hidden = tile.dataset.kind !== button.dataset.filter);
+        strip.scrollLeft = 0;
+    });
+    all('[data-shift]').forEach(button => button.onclick = () => {
+        const max = strip.scrollWidth - strip.clientWidth;
+        const forward = button.dataset.shift === '1';
+        let left = strip.scrollLeft + Number(button.dataset.shift) * strip.clientWidth;
+        if (forward && strip.scrollLeft >= max - 1) left = 0;
+        if (!forward && strip.scrollLeft < 1) left = max;
+        strip.scrollTo({left, behavior: 'smooth'});
+    });
+    all('[data-details]').forEach(button => button.onclick = () => {
+        document.getElementById(button.dataset.details).showModal();
+    });
+    all('dialog').forEach(dialog => dialog.onclick = event => {
+        if (event.target === dialog) dialog.close();
+    });
+}
+
+function roomStatus() {
+    const copy = find('[data-copy]');
+    if (copy) copy.onclick = async () => {
+        const input = find('.copy input');
+        try {
+            await navigator.clipboard.writeText(input.value);
+            copy.querySelector('span').textContent = 'Скопировано';
+        } catch {
+            input.select();
+            copy.querySelector('span').textContent = 'Скопируйте ссылку';
+        }
+    };
+    const room = find('[data-poll]');
+    if (!room) return;
+    const poll = async () => {
+        if (!document.hidden && room.isConnected) {
+            try {
+                const response = await fetch(room.dataset.poll, {cache: 'no-store'});
+                if (response.status === 404) return location.reload();
+                if (response.ok && (await response.json()).revision !== room.dataset.revision) {
+                    return location.reload();
+                }
+            } catch { /* Retry after a temporary network outage. */ }
+        }
+        if (room.isConnected) setTimeout(poll, 3500);
+    };
+    setTimeout(poll, 3500);
+}
+
+function bindBallot() {
+    const card = find('[data-swipe]');
+    if (!card) return;
+    const form = card.querySelector('form');
+    const vote = value => form.requestSubmit(form.querySelector('button[value="'+value+'"]'));
+    let origin = null;
+    card.onpointerdown = e => {
+        if (e.target.closest('button') || !e.isPrimary) return;
+        origin = e.clientX;
+        card.setPointerCapture(e.pointerId);
+    };
+    card.onpointermove = e => {
+        if (origin === null) return;
+        const dx = Math.max(-120, Math.min(120,e.clientX-origin));
+        card.style.transform = 'translateX('+dx/3+'px) rotate('+dx/25+'deg)';
+    };
+    card.onpointercancel = () => {
+        origin = null;
+        card.style.transform = '';
+    };
+    card.onpointerup = e => {
+        if (origin === null) return;
+        const dx = e.clientX-origin;
+        card.onpointercancel();
+        if (Math.abs(dx) > 68) vote(dx > 0 ? 2 : 0);
+    };
+    document.onkeydown = e => {
+        const keys = {ArrowLeft:0, ArrowDown:1, ArrowRight:2};
+        if (e.repeat || !(e.key in keys) || !card.isConnected) return;
+        e.preventDefault();
+        vote(keys[e.key]);
+    };
+    form.onsubmit = async event => {
+        event.preventDefault();
+        if (form.dataset.busy) return;
+        const data = new FormData(form);
+        data.set('value',event.submitter.value);
+        form.dataset.busy = 'true';
+        try {
+            const response = await fetch(form.action,{method:'POST',body:data});
+            if (!response.ok) throw new Error();
+            const page = new DOMParser().parseFromString(await response.text(),'text/html');
+            find('#main').replaceWith(page.querySelector('#main'));
+            history.replaceState(null,'',response.url);
+            document.onkeydown = null;
+            bindBallot();
+            roomStatus();
+            landing();
+            find('.voting')?.setAttribute('aria-live','polite');
+            window.scrollTo(0,0);
+        } catch {
+            location.reload();
+        }
+    };
+}
+
+document.addEventListener('error', event => {
+    const img = event.target;
+    if (img.matches?.('.poster img')) img.replaceWith(document.createTextNode(img.alt));
+},true);
+setupDeck();
+landing();
+roomStatus();
+bindBallot();

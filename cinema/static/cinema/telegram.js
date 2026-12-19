@@ -13,8 +13,6 @@
     status.textContent = 'Открываем MovieSwipe…';
     launch.elements.init_data.value = raw;
     // Use native submission even on Android WebViews without requestSubmit.
-    // Request fullscreen once, after the login form navigates to the app.
-    try { sessionStorage.setItem('mini-launch', '1'); } catch {}
     launch.submit();
     setTimeout(() => {
       status.textContent = 'Вход занимает больше времени, чем обычно. Проверьте соединение или откройте сайт напрямую.';
@@ -55,12 +53,6 @@
       if (event.error === 'UNSUPPORTED') browserMode();
     });
     update();
-    try {
-      if (sessionStorage.getItem('mini-launch')) {
-        sessionStorage.removeItem('mini-launch');
-        if (!app.isFullscreen) toggle();
-      }
-    } catch {}
   }
 
   function connect() {

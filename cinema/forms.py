@@ -1,0 +1,61 @@
+from django import forms
+
+from .models import Genre, Media, Room, Vote
+
+
+class JoinForm(forms.Form):
+    name = forms.CharField(
+        max_length=32,
+        label="Ваше имя",
+        widget=forms.TextInput(
+            attrs={"placeholder": "Как к вам обращаться?", "autocomplete": "nickname"}
+        ),
+    )
+
+
+class RoomForm(JoinForm):
+    media_type = forms.ChoiceField(
+        choices=Media, widget=forms.RadioSelect, initial=Media.MOVIE
+    )
+    genres = forms.ModelMultipleChoiceField(
+        queryset=Genre.objects.none(), required=False, widget=forms.CheckboxSelectMultiple
+    )
+    rating = forms.FloatField(
+        min_value=0,
+        max_value=10,
+        required=False,
+        widget=forms.NumberInput(attrs={"step": "0.1", "placeholder": "Любой"}),
+    )
+    minutes = forms.IntegerField(
+        min_value=1,
+        max_value=600,
+        required=False,
+        widget=forms.NumberInput(attrs={"placeholder": "Без лимита"}),
+    )
+    size = forms.TypedChoiceField(
+        choices=[(5, "5"), (10, "10"), (20, "20")],
+        coerce=int,
+        initial=10,
+        widget=forms.RadioSelect,
+    )
+
+    def __init__(self, *args, mode, **kwargs):
+        super().__init__(*args, **kwargs)
+        if mode == Room.Mode.SOLO:
+            del self.fields["name"]
+        self.fields["genres"].queryset = Genre.objects.filter(titles__isnull=False).distinct()
+
+    def clean(self):
+        data = super().clean()
+        if any(g.media_type != data.get("media_type") for g in data.get("genres", [])):
+            self.add_error("genres", "Жанр не подходит к выбранному формату.")
+        return data
+
+
+class VoteForm(forms.Form):
+    card = forms.IntegerField(min_value=1, max_value=2**63 - 1)
+    value = forms.TypedChoiceField(choices=Vote.Choice, coerce=int)
+
+
+class ResultForm(forms.Form):
+    mode = forms.ChoiceField(choices=Room.Result)

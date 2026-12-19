@@ -1,0 +1,141 @@
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.db.models import Count
+from django.shortcuts import get_object_or_404
+
+from cinema.models import Room, RoomTitle, Vote
+
+from .catalog import candidates
+
+
+class RoomError(Exception):
+    """A recoverable change in room state."""
+
+
+def create(viewer, mode, data):
+    queryset = candidates(data)
+    if mode == Room.Mode.SOLO:
+        seen = Vote.objects.filter(
+            participant__viewer=viewer, participant__room__mode=mode
+        ).values("room_title__title_id")
+        if queryset.exclude(pk__in=seen).exists():
+            queryset = queryset.exclude(pk__in=seen)
+    deck = list(queryset.order_by("?")[: data["size"]])
+    if not deck:
+        raise RoomError(
+            "Ничего не нашлось. Уберите один из фильтров или выберите другой жанр."
+        )
+    with transaction.atomic():
+        room = Room.objects.create(
+            owner=viewer,
+            mode=mode,
+            media_type=data["media_type"],
+            filters={
+                "size": data["size"],
+                "genres": [g.pk for g in data["genres"]],
+                "rating": data["rating"],
+                "minutes": data["minutes"],
+            },
+            state=Room.State.ACTIVE if mode == Room.Mode.SOLO else Room.State.LOBBY,
+        )
+        room.members.create(viewer=viewer, display_name=data.get("name", "Я"))
+        RoomTitle.objects.bulk_create(
+            [
+                RoomTitle(
+                    room=room, title=title, position=index, rating_snapshot=title.rating
+                )
+                for index, title in enumerate(deck, 1)
+            ]
+        )
+    return room
+
+
+def locked(code):
+    return get_object_or_404(Room.objects.select_for_update(), code=code)
+
+
+def check_owner(room, viewer):
+    if viewer.pk != room.owner_id:
+        raise PermissionDenied
+
+
+def can_join(room):
+    return room.state == Room.State.LOBBY and (
+        room.mode == Room.Mode.PARTY or room.members.count() < 2
+    )
+
+
+@transaction.atomic
+def join(code, viewer, name):
+    room = locked(code)
+    if room.members.filter(viewer=viewer).exists():
+        return
+    if not can_join(room):
+        raise RoomError("Эта комната уже закрыта для новых зрителей.")
+    room.members.create(viewer=viewer, display_name=name)
+
+
+@transaction.atomic
+def start(code, viewer):
+    room = locked(code)
+    check_owner(room, viewer)
+    if room.state != Room.State.LOBBY or room.members.count() < 2:
+        raise RoomError("Для старта нужны минимум два участника в открытой комнате.")
+    room.state = Room.State.ACTIVE
+    room.save(update_fields=["state"])
+
+
+@transaction.atomic
+def change_result(code, viewer, mode):
+    room = locked(code)
+    check_owner(room, viewer)
+    if room.state != Room.State.DONE or room.mode == Room.Mode.SOLO:
+        raise RoomError("Режим доступен только в результатах группы.")
+    room.result_mode = mode
+    room.save(update_fields=["result_mode"])
+
+
+@transaction.atomic
+def vote(code, viewer, card, value):
+    room = locked(code)
+    member = get_object_or_404(room.members, viewer=viewer)
+    item = get_object_or_404(room.cards, pk=card)
+    if room.state != Room.State.ACTIVE:
+        if member.votes.filter(room_title=item, value=value).exists():
+            return
+        raise RoomError("Голосование закрыто.")
+    Vote.objects.update_or_create(
+        participant=member, room_title=item, defaults={"value": value}
+    )
+    if (
+        Vote.objects.filter(participant__room=room).count()
+        == room.members.count() * room.cards.count()
+    ):
+        room.state = Room.State.DONE
+        room.save(update_fields=["state"])
+
+
+def progress(room):
+    total = room.cards.count()
+    members = list(room.members.annotate(answered=Count("votes")).order_by("id"))
+    finished = sum(m.answered == total for m in members)
+    return {
+        "members": members,
+        "total": total,
+        "finished": finished,
+        "can_start": len(members) >= 2,
+        "revision": f"{room.state}:{room.result_mode}:{len(members)}:{finished}",
+    }
+
+
+def current_card(room, member, edit):
+    previous = member.votes.order_by("-updated_at").first()
+    deck = room.cards.select_related("title").prefetch_related("title__genres")
+    pending = deck.exclude(pk__in=member.votes.values("room_title_id"))
+    card = deck.get(pk=previous.room_title_id) if edit and previous else pending.first()
+    return {
+        "card": card,
+        "previous": previous,
+        "editing": bool(edit and previous),
+        "answered": member.votes.count(),
+    }

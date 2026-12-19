@@ -73,19 +73,28 @@ def reconcile_rooms():
         finish_if_complete(room)
 
 
+def valid_id(row):
+    key = row.get("id") if isinstance(row, dict) else None
+    return type(key) is int and 0 < key < 2**31
+
+
+def refresh_rows(client, kind, names, rows, seen, counts):
+    for row in rows:
+        if not valid_id(row) or row["id"] in seen:
+            counts["skipped"] += 1
+            continue
+        key = row["id"]
+        seen.add(key)
+        counts[refresh_title(client, kind, key, names)] += 1
+
+
 def import_titles(client, pages, *, review):
     counts = Counter()
     for kind in Media.values:
         names = client.genres(kind)
         seen = set()
         for page in range(1, pages + 1):
-            for row in client.page(kind, page):
-                key = row.get("id") if isinstance(row, dict) else None
-                if type(key) is not int or not 0 < key < 2**31 or key in seen:
-                    counts["skipped"] += 1
-                    continue
-                seen.add(key)
-                counts[refresh_title(client, kind, key, names)] += 1
+            refresh_rows(client, kind, names, client.page(kind, page), seen, counts)
 
         # Review legacy records once. On later runs recheck published titles even
         # when they have dropped off the discovery pages.

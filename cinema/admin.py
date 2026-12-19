@@ -1,12 +1,25 @@
 from django.contrib import admin
 from django.urls import reverse_lazy
 
-from .models import Genre, Participant, Room, RoomTitle, Title, Viewer, Vote
+from .models import CatalogProgress, Genre, Participant, Room, RoomTitle, Title, Viewer, Vote
 
 admin.site.site_header = "MovieSwipe"
 admin.site.site_title = "MovieSwipe"
 admin.site.index_title = "Управление сервисом"
 admin.site.site_url = reverse_lazy("home")
+
+
+@admin.register(CatalogProgress)
+class CatalogProgressAdmin(admin.ModelAdmin):
+    list_display = ["media_type", "next_page", "completed_on"]
+    search_fields = ["media_type"]
+    readonly_fields = list_display
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Title)

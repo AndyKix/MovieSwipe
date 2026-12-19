@@ -16,6 +16,19 @@ class Media(models.TextChoices):
     TV = "tv", "Сериалы"
 
 
+class CatalogProgress(models.Model):
+    media_type = models.CharField("Формат", max_length=5, choices=Media, primary_key=True)
+    next_page = models.PositiveSmallIntegerField("Следующая страница")
+    completed_on = models.DateField("Последний успешный обход")
+
+    class Meta:
+        verbose_name = "Прогресс импорта"
+        verbose_name_plural = "Прогресс импорта"
+
+    def __str__(self):
+        return self.get_media_type_display()
+
+
 class Viewer(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)

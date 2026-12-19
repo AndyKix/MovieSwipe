@@ -57,16 +57,21 @@ class TMDBClient:
             raise ImportFailure("TMDB вернул пустой справочник жанров.")
         return names
 
-    def page(self, kind, page):
-        rows = self.get(
+    def discover(self, kind, page):
+        data = self.get(
             f"discover/{kind}",
             page=page,
             include_adult="false",
             sort_by="popularity.desc",
             **discovery_filters(kind),
-        ).get("results")
-        if not isinstance(rows, list):
+        )
+        rows = data.get("results")
+        if not isinstance(rows, list) or data.get("page", page) != page:
             raise ImportFailure("Отсутствует список результатов.")
+        return rows, data.get("total_pages")
+
+    def page(self, kind, page):
+        rows, _ = self.discover(kind, page)
         return rows
 
     def details(self, kind, external_id):

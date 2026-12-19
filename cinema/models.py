@@ -114,6 +114,10 @@ class Room(models.Model):
     result_mode = models.CharField(max_length=8, choices=Result, default=Result.BEST)
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @property
+    def active_members(self):
+        return self.members.filter(removed_at__isnull=True)
+
     def __str__(self):
         return self.code
 
@@ -122,6 +126,7 @@ class Participant(models.Model):
     room = models.ForeignKey(Room, related_name="members", on_delete=models.CASCADE)
     viewer = models.ForeignKey(Viewer, related_name="memberships", on_delete=models.CASCADE)
     display_name = models.CharField(max_length=32)
+    removed_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         constraints = [

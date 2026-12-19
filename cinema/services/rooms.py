@@ -2,6 +2,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 
 from cinema.models import Room, RoomTitle, Vote
 
@@ -61,14 +62,17 @@ def check_owner(room, viewer):
 
 def can_join(room):
     return room.state == Room.State.LOBBY and (
-        room.mode == Room.Mode.PARTY or room.members.count() < 2
+        room.mode == Room.Mode.PARTY or room.active_members.count() < 2
     )
 
 
 @transaction.atomic
 def join(code, viewer, name):
     room = locked(code)
-    if room.members.filter(viewer=viewer).exists():
+    existing = room.members.filter(viewer=viewer).first()
+    if existing:
+        if existing.removed_at:
+            raise RoomError("Организатор исключил вас из комнаты.")
         return
     if not can_join(room):
         raise RoomError("Эта комната уже закрыта для новых зрителей.")
@@ -79,10 +83,29 @@ def join(code, viewer, name):
 def start(code, viewer):
     room = locked(code)
     check_owner(room, viewer)
-    if room.state != Room.State.LOBBY or room.members.count() < 2:
+    if room.state != Room.State.LOBBY or room.active_members.count() < 2:
         raise RoomError("Для старта нужны минимум два участника в открытой комнате.")
     room.state = Room.State.ACTIVE
     room.save(update_fields=["state"])
+
+
+@transaction.atomic
+def remove_member(code, viewer, participant):
+    room = locked(code)
+    check_owner(room, viewer)
+    if room.mode == Room.Mode.SOLO or room.state == Room.State.DONE:
+        raise RoomError("Состав этой комнаты изменить нельзя.")
+    member = get_object_or_404(room.active_members, pk=participant)
+    if member.viewer_id == room.owner_id:
+        raise RoomError("Организатор должен остаться в комнате.")
+    member.removed_at = timezone.now()
+    member.save(update_fields=["removed_at"])
+    if room.state == Room.State.ACTIVE:
+        if room.active_members.count() == 1:
+            room.state = Room.State.LOBBY
+            room.save(update_fields=["state"])
+        else:
+            finish_if_complete(room)
 
 
 @transaction.atomic
@@ -98,7 +121,7 @@ def change_result(code, viewer, mode):
 @transaction.atomic
 def vote(code, viewer, card, value):
     room = locked(code)
-    member = get_object_or_404(room.members, viewer=viewer)
+    member = get_object_or_404(room.active_members, viewer=viewer)
     item = get_object_or_404(room.cards, pk=card, title__is_listed=True)
     if room.state != Room.State.ACTIVE:
         if member.votes.filter(room_title=item, value=value).exists():
@@ -112,9 +135,14 @@ def vote(code, viewer, card, value):
 
 def finish_if_complete(room):
     total = room.cards.filter(title__is_listed=True).count()
-    votes = Vote.objects.filter(participant__room=room, room_title__title__is_listed=True)
+    votes = Vote.objects.filter(
+        participant__room=room,
+        participant__removed_at__isnull=True,
+        room_title__title__is_listed=True,
+    )
     if not total or (
-        room.state == Room.State.ACTIVE and votes.count() == room.members.count() * total
+        room.state == Room.State.ACTIVE
+        and votes.count() == room.active_members.count() * total
     ):
         room.state = Room.State.DONE
         room.save(update_fields=["state"])
@@ -123,17 +151,18 @@ def finish_if_complete(room):
 def progress(room):
     total = room.cards.filter(title__is_listed=True).count()
     members = list(
-        room.members.annotate(
+        room.active_members.annotate(
             answered=Count("votes", filter=Q(votes__room_title__title__is_listed=True))
         ).order_by("id")
     )
+    roster = ",".join(str(m.pk) for m in members)
     finished = sum(m.answered == total for m in members)
     return {
         "members": members,
         "total": total,
         "finished": finished,
         "can_start": len(members) >= 2,
-        "revision": f"{room.state}:{room.result_mode}:{total}:{len(members)}:{finished}",
+        "revision": f"{room.state}:{room.result_mode}:{total}:{roster}",
     }
 
 

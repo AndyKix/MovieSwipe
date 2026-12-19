@@ -7,7 +7,15 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .forms import CatalogForm, JoinForm, LaunchForm, ResultForm, RoomForm, VoteForm
+from .forms import (
+    CatalogForm,
+    JoinForm,
+    LaunchForm,
+    RemoveMemberForm,
+    ResultForm,
+    RoomForm,
+    VoteForm,
+)
 from .models import Room, Title, Viewer, Vote
 from .services import rooms, telegram
 from .services.catalog import browse_titles, homepage_catalog
@@ -27,7 +35,9 @@ def viewer_for(request):
 @require_safe
 def home(request):
     recent = (
-        Room.objects.filter(members__viewer_id=request.session.get("viewer"))
+        Room.objects.filter(
+            members__viewer_id=request.session.get("viewer"), members__removed_at__isnull=True
+        )
         .exclude(state=Room.State.DONE)
         .order_by("-created_at")
         .first()
@@ -72,6 +82,8 @@ def setup(request, mode):
 def room(request, code):
     current = get_object_or_404(Room, code=code)
     member = current.members.filter(viewer_id=request.session.get("viewer")).first()
+    if member and member.removed_at:
+        return render(request, "cinema/join.html", {"room": current, "removed": True})
     if not member:
         form = JoinForm(
             request.POST if request.method == "POST" else None,
@@ -113,15 +125,26 @@ def room(request, code):
 @require_safe
 def progress(request, code):
     current = get_object_or_404(
-        Room, code=code, members__viewer_id=request.session.get("viewer")
+        Room,
+        code=code,
+        members__viewer_id=request.session.get("viewer"),
+        members__removed_at__isnull=True,
     )
-    return JsonResponse({"revision": rooms.progress(current)["revision"]})
+    status = rooms.progress(current)
+    return JsonResponse(
+        {
+            "revision": status["revision"],
+            "answers": {m.pk: m.answered for m in status["members"]},
+            "finished": status["finished"],
+        }
+    )
 
 
 @require_POST
 def action(request, code, operation):
     handlers = {
         "start": (None, rooms.start),
+        "remove": (RemoveMemberForm, rooms.remove_member),
         "vote": (VoteForm, rooms.vote),
         "result": (ResultForm, rooms.change_result),
     }
@@ -148,11 +171,14 @@ def watchlist(request):
         "cinema/list.html",
         {
             "likes": [t for t, v in votes.items() if v == Vote.Choice.YES],
-            "history": Room.objects.filter(members__viewer=viewer).order_by("-created_at")[
-                :10
-            ]
-            if viewer
-            else [],
+            "history": Paginator(
+                Room.objects.filter(
+                    members__viewer=viewer, members__removed_at__isnull=True
+                ).order_by("-created_at", "-pk")
+                if viewer
+                else Room.objects.none(),
+                10,
+            ).get_page(request.GET.get("page")),
         },
     )
 

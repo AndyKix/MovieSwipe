@@ -1,0 +1,31 @@
+<div class="roster">
+  <h3>В комнате · {{ members|length }}</h3>
+  {% for person in members %}
+    <div class="member">
+      <div>
+        <b>{{ person.display_name }}</b>
+        {% if person == member %}<small> · Вы</small>{% endif %}
+        {% if person.viewer_id == room.owner_id %}<small> · Организатор</small>{% endif %}
+      </div>
+      {% if room.state == "active" %}
+        <span><b data-answers="{{ person.pk }}">{{ person.answered }}</b> из {{ total }}</span>
+      {% endif %}
+      {% if owner and person != member %}
+        <details class="removal">
+          <summary aria-label="Убрать участника {{ person.display_name }}">Убрать</summary>
+          <form method="post" action="{% url 'action' room.code 'remove' %}">
+            {% csrf_token %}
+            <p>Исключить {{ person.display_name }}? Голоса этого участника не войдут в итог. Вернуться из этой сессии будет нельзя.</p>
+            {% if members|length == 2 and room.state == 'active' %}
+              <p>Вы сможете пригласить другого зрителя. Ваши оценки сохранятся.</p>
+            {% endif %}
+            <div>
+              <button type="button" class="secondary" data-cancel>Отмена</button>
+              <button class="secondary danger" name="participant" value="{{ person.pk }}">Исключить</button>
+            </div>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>

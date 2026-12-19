@@ -541,3 +541,16 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important }
 }
+
+/* Room membership */
+.active-roster { max-width: 608px; margin: 32px auto 0 }
+.roster .member { display: grid; grid-template-columns: minmax(0,1fr) auto auto; padding-block: 8px; gap: 8px 12px }
+.roster .member > span { white-space: nowrap }
+.removal { display: contents }
+.removal summary { grid-column: 3; color: var(--secondary); font-size: 14px; cursor: pointer; list-style: none; padding-block: 10px }
+.removal summary::-webkit-details-marker { display: none }
+.removal summary:hover, .removal summary:focus, .removal .danger { color: #ffaaa5 }
+.removal form { grid-column: 1 / -1; padding-bottom: 12px }
+.removal p { font-size: 14px; margin-bottom: 12px }
+.removal form div { display: flex; gap: 8px; justify-content: flex-end }
+.removal button { min-height: 42px; padding-inline: 14px; font-size: 14px }

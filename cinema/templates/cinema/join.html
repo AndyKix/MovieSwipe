@@ -3,7 +3,11 @@
 {% block content %}
   <section class="narrow">
     <p class="context">Приглашение · {{ room.get_media_type_display }}</p>
-    {% if open %}
+    {% if removed %}
+      <h1>Вы больше не в комнате</h1>
+      <p>Организатор исключил вас из раунда. Ваши оценки не войдут в итог.</p>
+      <a class="text-link" href="{% url 'home' %}">Создать свою комнату <svg><use href="#arrow"/></svg></a>
+    {% elif open %}
       <h1>Смотрим вместе?</h1>
       <form method="post" class="panel setup">
         {% csrf_token %}

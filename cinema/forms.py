@@ -69,6 +69,10 @@ class VoteForm(forms.Form):
     value = forms.TypedChoiceField(choices=Vote.Choice, coerce=int)
 
 
+class RemoveMemberForm(forms.Form):
+    participant = forms.IntegerField(min_value=1, max_value=2**63 - 1)
+
+
 class ResultForm(forms.Form):
     mode = forms.ChoiceField(choices=Room.Result)
 

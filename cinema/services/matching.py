@@ -6,11 +6,13 @@ from cinema.models import Room, Vote
 class MatchEngine:
     def __init__(self, room):
         self.room = room
-        self.people = room.members.count()
+        self.people = room.active_members.count()
 
     def scores(self):
         return (
-            self.room.cards.filter(title__is_listed=True)
+            self.room.cards.filter(
+                title__is_listed=True, votes__participant__removed_at__isnull=True
+            )
             .select_related("title")
             .annotate(
                 responses=Count("votes"),

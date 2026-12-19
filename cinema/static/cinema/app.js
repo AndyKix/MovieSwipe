@@ -81,6 +81,13 @@ function roomStatus() {
       }
     };
   }
+  for (const cancel of all('[data-cancel]')) {
+    cancel.onclick = () => {
+      const row = cancel.closest('details');
+      row.open = false;
+      row.querySelector('summary').focus();
+    };
+  }
   const room = find('[data-poll]');
   if (!room) return;
   const poll = async () => {
@@ -89,9 +96,17 @@ function roomStatus() {
         const response = await fetch(room.dataset.poll, {
           cache: 'no-store'
         });
+        if (!room.isConnected) return;
         if (response.status === 404) return location.reload();
-        if (response.ok && (await response.json()).revision !== room.dataset.revision) {
-          return location.reload();
+        if (response.ok) {
+          const status = await response.json();
+          if (!room.isConnected) return;
+          if (status.revision !== room.dataset.revision) return location.reload();
+          for (const count of room.querySelectorAll('[data-answers]')) {
+            count.textContent = status.answers[count.dataset.answers];
+          }
+          const finished = room.querySelector('[data-finished]');
+          if (finished) finished.textContent = status.finished;
         }
       } catch {
         // Retry after a temporary network outage.
@@ -134,7 +149,7 @@ function bindBallot() {
       ArrowDown: 1,
       ArrowRight: 2
     };
-    if (e.repeat || !(e.key in keys) || !card.isConnected) return;
+    if (e.repeat || find('.removal[open]') || !(e.key in keys) || !card.isConnected) return;
     e.preventDefault();
     vote(keys[e.key]);
   };

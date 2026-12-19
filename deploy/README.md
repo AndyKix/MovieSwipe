@@ -28,6 +28,12 @@ python manage.py createsuperuser
 
 Проверьте главную, админку, префикс статики, копирование ссылки и завершение голосования с другого устройства. Проверьте основной сайт и бота после изменений. При ошибке верните исходный блок Nginx и остановите только movieswipe. При обновлении запускайте проверки, миграции, сборку статики и перезапуск приложения. Предусмотрите регулярную очистку устаревших сессий через `python manage.py clearsessions`.
 
+## Домен MovieSwipe
+
+На действующем VPS оба имени `movieswipe.fun` и `www.movieswipe.fun` указывают на один IPv4. Отдельный виртуальный хост Nginx перенаправляет HTTP и www на HTTPS без www. Корень открывает `/movieswipe/`. В Django значение `APP_PREFIX=/movieswipe` сохраняется, в `ALLOWED_HOSTS` перечислены основной домен и прежний IP. Прокси передаёт в Django имя соответствующего хоста, чтобы ссылки в приглашениях и QR-кодах совпадали с адресом комнаты.
+
+Сертификат для двух имён выпускается через Certbot с подтверждением по HTTP. Путь `/.well-known/acme-challenge/` на обоих именах обслуживается из общего каталога проверки. Таймер `movieswipe-cert.timer` ежедневно запускает проверку продления. Состояние можно проверить командами `systemctl list-timers movieswipe-cert.timer` и `journalctl -u movieswipe-cert.service`. После обновления проверьте HTTPS, статику, вход в админку и маршрут `/movieswipe/telegram/` на новом домене.
+
 ## Telegram Mini App
 
 В [BotFather](https://t.me/BotFather) включите [Main Mini App](https://core.telegram.org/bots/webapps#launching-the-main-mini-app). Укажите внешний HTTPS-адрес маршрута Django `telegram` с завершающим слешем. Для сайта под префиксом путь будет `/movieswipe/telegram/`. Кнопку чата можно настроить через [setChatMenuButton](https://core.telegram.org/bots/api#setchatmenubutton), указав прямой HTTPS-адрес маршрута запуска. Ссылку `https://t.me/USERNAME?startapp` можно использовать отдельно для запуска из чата.

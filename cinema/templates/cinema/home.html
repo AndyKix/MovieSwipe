@@ -14,7 +14,13 @@
     {% endfor %}
     <div class="wrap pitch">
       <h1>Что смотрим<br>сегодня?</h1>
-      <p>Отмечайте фильмы и сериалы для себя или ищите совпадения с друзьями</p>
+      <p>Выберите кино для себя или найдите фильм, который понравится всем</p>
+      <div class="hero-actions">
+        <a class="primary" href="{% url 'create' %}">Создать подборку <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        {% if recent %}
+          <a class="text-link" href="{% url 'room' recent.code %}">Продолжить раунд</a>
+        {% endif %}
+      </div>
       {% if features|length > 1 %}
         <div class="switch">
           <button data-scene="-1" aria-label="Предыдущий кадр"><svg class="flip"><use href="#next"/></svg></button>
@@ -24,17 +30,6 @@
     </div>
   </section>
   <div class="wrap landing">
-    <div class="heading">
-      <h2>Кто смотрит?</h2>
-      {% if recent %}
-        <a class="text-link" href="{% url 'room' recent.code %}">Продолжить раунд <svg><use href="#arrow"/></svg></a>
-      {% endif %}
-    </div>
-    <div class="modes">
-      {% include "cinema/mode.html" with code="solo" name="Для себя" description="Собрать свой список" %}
-      {% include "cinema/mode.html" with code="duo" name="Вдвоём" description="Найти, что нравится обоим" %}
-      {% include "cinema/mode.html" with code="party" name="С компанией" description="Проголосовать с друзьями" %}
-    </div>
     <section class="shelf">
       <div class="heading">
         <h2>В подборке</h2>

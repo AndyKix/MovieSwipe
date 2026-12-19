@@ -12,6 +12,7 @@ urlpatterns = [
     path("catalog/", views.catalog, name="catalog"),
     path("taste/", views.taste, name="taste"),
     path("list/", views.watchlist, name="list"),
+    path("new/", views.setup, name="create"),
     path("new/<slug:mode>/", views.setup, name="setup"),
     path("r/<slug:code>/", views.room, name="room"),
     path("r/<slug:code>/status/", views.progress, name="progress"),

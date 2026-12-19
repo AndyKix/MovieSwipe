@@ -27,6 +27,9 @@ class JoinForm(forms.Form):
 
 
 class RoomForm(JoinForm):
+    mode = forms.ChoiceField(
+        choices=Room.Mode, widget=forms.RadioSelect, initial=Room.Mode.SOLO
+    )
     media_type = forms.ChoiceField(
         choices=Media, widget=forms.RadioSelect, initial=Media.MOVIE
     )
@@ -52,16 +55,26 @@ class RoomForm(JoinForm):
         widget=forms.RadioSelect,
     )
 
-    def __init__(self, *args, mode, **kwargs):
+    def __init__(self, *args, mode=None, **kwargs):
         super().__init__(*args, **kwargs)
-        if mode == Room.Mode.SOLO:
-            del self.fields["name"]
+        self.fields["name"].required = False
+        self.default_mode = mode
+        if mode:
+            self.fields["mode"].initial = mode
+            self.fields["mode"].required = False
         self.fields["genres"].queryset = Genre.objects.filter(
             titles__is_listed=True
         ).distinct()
 
+    def clean_mode(self):
+        return self.cleaned_data["mode"] or self.default_mode
+
     def clean(self):
         data = super().clean()
+        if data.get("mode") == Room.Mode.SOLO:
+            data.pop("name", None)
+        elif not data.get("name") and "name" not in self.errors:
+            self.add_error("name", "Укажите имя для комнаты.")
         if any(g.media_type != data.get("media_type") for g in data.get("genres", [])):
             self.add_error("genres", "Жанр не подходит к выбранному формату.")
         return data

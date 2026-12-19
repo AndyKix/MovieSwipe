@@ -8,6 +8,12 @@ function setupDeck() {
   if (!form) return;
 
   function setMedia() {
+    const solo = form.elements.mode.value === 'solo';
+    const name = form.elements.namedItem('name');
+    name.disabled = solo;
+    name.required = !solo;
+    name.closest('[data-name]').hidden = solo;
+    find('[data-start]').textContent = solo ? 'Начать подбор' : 'Создать комнату';
     const media = form.elements.media_type.value;
     all('[data-genre]').forEach(label => {
       label.hidden = label.dataset.genre !== media;

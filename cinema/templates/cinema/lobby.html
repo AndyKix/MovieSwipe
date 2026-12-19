@@ -1,26 +1,33 @@
 <div class="lobby">
   {% if owner %}
     <h1>{% if room.mode == "duo" %}Пригласите второго зрителя{% else %}Пригласите друзей{% endif %}</h1>
-    <p>Карточек в раунде — {{ total }}. Поделитесь ссылкой и дождитесь участников.</p>
+    <p>Отправьте ссылку или покажите QR-код</p>
   {% else %}
     <h1>Вы в комнате</h1>
-    <p>Карточек в раунде — {{ total }}. Голосование откроется, когда организатор начнёт раунд.</p>
+    <p>Голосование откроется, когда организатор начнёт раунд</p>
   {% endif %}
   <div class="panel setup">
-    <div class="copy">
-      <input aria-label="Ссылка на комнату" type="text" readonly value="{{ invite }}">
-      <button class="secondary" data-copy>
-        <svg><use href="#copy"/></svg><span aria-live="polite">Скопировать</span>
-      </button>
-    </div>
-    {% if telegram_link %}
-      <div class="copy">
-        <input aria-label="Приглашение для Telegram" readonly value="{{ telegram_link }}">
-        <button class="secondary" data-copy>
-          <svg><use href="#copy"/></svg><span aria-live="polite">Telegram</span>
-        </button>
+    <div class="invitation">
+      <img class="qr" src="{{ invite_qr }}" width="164" height="164" alt="QR-код приглашения в комнату">
+      <div class="invite-actions">
+        <h3>Ссылка на комнату</h3>
+        <div class="copy">
+          <input aria-label="Ссылка на комнату" type="text" readonly value="{{ invite }}">
+          <button class="secondary" data-copy>
+            <svg><use href="#copy"/></svg><span aria-live="polite">Скопировать</span>
+          </button>
+        </div>
+        {% if telegram_link %}
+          <div class="copy">
+            <input aria-label="Приглашение для Telegram" readonly value="{{ telegram_link }}">
+            <button class="secondary" data-copy>
+              <svg><use href="#copy"/></svg><span aria-live="polite">Telegram</span>
+            </button>
+          </div>
+        {% endif %}
       </div>
-    {% endif %}
+    </div>
+    <div class="round-info">{{ room.get_media_type_display }} · Карточек в раунде — {{ total }}</div>
     {% include "cinema/members.html" %}
     {% if owner %}
       <form method="post" action="{% url 'action' room.code 'start' %}">

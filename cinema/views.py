@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
@@ -20,6 +19,7 @@ from .forms import (
 from .models import Room, Title, Viewer, Vote
 from .services import rooms, telegram
 from .services.catalog import browse_titles, homepage_catalog
+from .services.invites import invitation
 from .services.matching import MatchEngine
 from .services.recommendations import personal_list, recommendations
 from .services.taste import taste_report
@@ -58,8 +58,8 @@ def catalog(request):
 
 
 @require_http_methods(["GET", "HEAD", "POST"])
-def setup(request, mode):
-    if mode not in Room.Mode.values:
+def setup(request, mode=None):
+    if mode is not None and mode not in Room.Mode.values:
         raise Http404
     initial = {"name": request.session.get("display_name", "")}
     selection = FormatForm(request.GET)
@@ -72,7 +72,9 @@ def setup(request, mode):
     )
     if form.is_valid():
         try:
-            created = rooms.create(viewer_for(request), mode, form.cleaned_data)
+            created = rooms.create(
+                viewer_for(request), form.cleaned_data["mode"], form.cleaned_data
+            )
         except rooms.RoomError as error:
             form.add_error(None, str(error))
         else:
@@ -80,7 +82,7 @@ def setup(request, mode):
     return render(
         request,
         "cinema/setup.html",
-        {"form": form, "mode": Room.Mode(mode), "has_data": Title.listed.exists()},
+        {"form": form, "has_data": Title.listed.exists()},
     )
 
 
@@ -115,11 +117,8 @@ def room(request, code):
         **rooms.progress(current),
     }
     if current.state == Room.State.LOBBY:
-        context["invite"] = request.build_absolute_uri(reverse("room", args=[code]))
-        if telegram.enabled():
-            context["telegram_link"] = (
-                f"https://t.me/{settings.TELEGRAM_BOT_NAME}?startapp={code}"
-            )
+        url = request.build_absolute_uri(reverse("room", args=[code]))
+        context.update(invitation(url, code))
     elif current.state == Room.State.ACTIVE:
         context.update(rooms.current_card(current, member, request.GET.get("edit") == "1"))
     elif current.mode == Room.Mode.SOLO:

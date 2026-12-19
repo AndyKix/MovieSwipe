@@ -1,16 +1,32 @@
 {% extends "cinema/base.html" %}
-{% block title %}{{ mode.label }}{% endblock %}
+{% block title %}Новая подборка{% endblock %}
 {% block content %}
   <section class="narrow">
-    <a class="back" href="{% url 'home' %}"><svg class="flip"><use href="#arrow"/></svg> Выбор режима</a>
-    <h1>{{ mode.label }}</h1>
+    <a class="back" href="{% url 'home' %}"><svg class="flip"><use href="#arrow"/></svg> На главную</a>
+    <h1>Новая подборка</h1>
     {% if not has_data %}
       <p>Каталог пока пуст. Загляните позже.</p>
     {% else %}
       <form method="post" class="panel setup" id="settings">
         {% csrf_token %}
         {{ form.non_field_errors }}
-        {% if form.name %}<div><label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>{{ form.name }}{{ form.name.errors }}</div>{% endif %}
+        <fieldset>
+          <legend>Кто смотрит?</legend>
+          <div class="audience">
+            {% for option in form.mode %}
+              <label>
+                {{ option.tag }}
+                <svg aria-hidden="true"><use href="#{{ option.data.value }}"/></svg>
+                {{ option.choice_label }}
+              </label>
+            {% endfor %}
+          </div>
+          {{ form.mode.errors }}
+        </fieldset>
+        <div data-name>
+          <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+          {{ form.name }}{{ form.name.errors }}
+        </div>
         <fieldset>
           <legend>Что выбираем?</legend>
           <div class="choices">{{ form.media_type }}</div>
@@ -42,7 +58,7 @@
           {{ form.size.errors }}
         </fieldset>
         <button class="primary">
-          {% if mode == "solo" %}Начать подбор{% else %}Создать комнату{% endif %}
+          <span data-start>Создать подборку</span>
           <svg><use href="#arrow"/></svg>
         </button>
       </form>

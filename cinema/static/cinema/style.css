@@ -554,3 +554,30 @@ kbd {
 .removal p { font-size: 14px; margin-bottom: 12px }
 .removal form div { display: flex; gap: 8px; justify-content: flex-end }
 .removal button { min-height: 42px; padding-inline: 14px; font-size: 14px }
+
+/* Interactive score rows */
+.compatibility { margin-top: 40px }
+.compatibility > p { margin: 6px 0 16px; font-size: 14px }
+.bar-row { border-bottom: 1px solid var(--line) }
+.bar-row summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 42%) 64px 18px;
+  padding: 14px 0;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.bar-row summary::-webkit-details-marker { display: none }
+.bar-row summary b { text-align: right }
+.bar-row summary svg { color: var(--muted) }
+.bar-row summary:hover, .bar-row[open] summary b { color: var(--accent) }
+.bar-row[open] summary svg { transform: rotate(90deg) }
+.bar-row progress { width: 100%; height: 8px; border-radius: 6px }
+.bar-row progress::-webkit-progress-value { border-radius: 6px }
+.breakdown { padding-bottom: 16px; font-size: 14px }
+@media (max-width: 640px) {
+  .bar-row summary { grid-template-columns: minmax(0,1fr) 60px 18px; gap: 8px; font-size: 15px }
+  .bar-row progress { grid-row: 2; grid-column: 1 / -1; height: 6px }
+}

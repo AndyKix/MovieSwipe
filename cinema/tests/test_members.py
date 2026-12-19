@@ -78,3 +78,31 @@ class MemberTests(TestCase):
         Client().post(path, {"name": "Юра"})
         self.client.post(path + "start/")
         self.assertEqual(self.client.get(path).context["position"], 2)
+
+    def test_pair_distances_and_result_mode(self):
+        third = Client()
+        third.post(self.path, {"name": "Аня"})
+        self.client.post(self.path + "start/")
+        for client, values in ((self.client, [2, 0]), (self.guest, [2, 1]), (third, [0, 2])):
+            self.assertNotContains(client.get(self.path), "Совместимость вкусов")
+            for value in values:
+                self.vote(client, value)
+        pairs = self.client.get(self.path).context["pairs"]
+        self.assertEqual([p["percent"] for p in pairs], [75, 25, 0])
+        self.assertEqual(pairs[0]["shared_likes"], 1)
+        self.assertNotEqual(pairs[-1]["left"], pairs[-1]["right"])
+        self.client.post(self.path + "result/", {"mode": "all"})
+        self.assertEqual(self.guest.get(self.path).context["pairs"], pairs)
+        self.assertNotContains(Client().get(self.path), "Совместимость вкусов")
+        Title.objects.update(is_listed=False)
+        self.assertEqual(self.client.get(self.path).context["pairs"], [])
+
+    def test_shared_rejections_are_similar_even_with_no_recommendations(self):
+        self.client.post(self.path + "start/")
+        for voter in [self.client, self.guest]:
+            self.vote(voter, 0)
+            self.vote(voter, 0)
+        page = self.client.get(self.path)
+        self.assertFalse(page.context["results"])
+        self.assertEqual(page.context["pairs"][0]["percent"], 100)
+        self.assertEqual(page.context["pairs"][0]["shared_likes"], 0)

@@ -118,7 +118,9 @@ def room(request, code):
     elif current.mode == Room.Mode.SOLO:
         context.update(recommendations(member.viewer, current.media_type))
     else:
-        context["results"] = MatchEngine(current).rank()
+        engine = MatchEngine(current)
+        context["results"] = engine.rank()
+        context["pairs"] = engine.compatibility(context["members"])
     return render(request, "cinema/room.html", context)
 
 

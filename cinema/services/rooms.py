@@ -1,3 +1,5 @@
+from collections import Counter
+
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Q
@@ -155,6 +157,11 @@ def progress(room):
             answered=Count("votes", filter=Q(votes__room_title__title__is_listed=True))
         ).order_by("id")
     )
+    names = Counter(m.display_name for m in members)
+    for position, person in enumerate(members, 1):
+        person.label = person.display_name
+        if names[person.display_name] > 1:
+            person.label += f" · №{position}"
     roster = ",".join(str(m.pk) for m in members)
     finished = sum(m.answered == total for m in members)
     return {

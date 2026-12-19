@@ -26,5 +26,25 @@
   {% empty %}
     <p>{% if room.result_mode == "all" %}Единогласного выбора нет. Попробуйте режим «Компромисс».{% else %}Никто не выбрал «Хочу». Попробуйте другие жанры в новом раунде.{% endif %}</p>
   {% endfor %}
+  {% if pairs %}
+    <section class="compatibility">
+      <h2>Совместимость вкусов</h2>
+      <p>Сравниваем все общие ответы, включая «Не хочу». Близкие ответы дают половину балла.</p>
+      {% for pair in pairs %}
+        <details class="bar-row">
+          <summary>
+            <span>{{ pair.left }} <small>и</small> {{ pair.right }}</span>
+            <progress aria-hidden="true" max="100" value="{{ pair.percent|floatformat:'-1u' }}"></progress>
+            <b>{{ pair.percent|floatformat:"-1" }}%</b>
+            <svg aria-hidden="true"><use href="#next"/></svg>
+          </summary>
+          <div class="breakdown">
+            <p>Из {{ pair.total }} совпали {{ pair.equal }}, отличались на один шаг {{ pair.close }}, на два шага {{ pair.opposite }}.</p>
+            <small>Оба выбрали «Хочу» · {{ pair.shared_likes }}</small>
+          </div>
+        </details>
+      {% endfor %}
+    </section>
+  {% endif %}
   <a class="primary fit" href="{% url 'setup' room.mode %}">Новый раунд</a>
 </div>

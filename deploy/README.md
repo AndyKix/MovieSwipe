@@ -65,3 +65,17 @@ Django отдаёт файлы по пути `/movieswipe/images/` через с
 После первого развёртывания выполните `python manage.py cache_images` в окружении службы от имени movieswipe. Повторный запуск пропускает скачанные файлы. Проверьте счётчики для размеров w500 и w1280 и откройте постер из каталога. После успешного импорта из TMDB команда sync_titles запускает загрузку автоматически. Для демо команду запускают отдельно. Серверу нужен исходящий HTTPS к image.tmdb.org.
 
 Файлы, которые больше не нужны каталогу и записаны более семи дней назад, удаляются при очередной подготовке кэша. Если загрузка прервалась, проверьте доступ к TMDB и повторите команду. Для отдельного отсутствующего изображения возможна повторная загрузка при первом запросе.
+
+## Ручное обновление
+
+После миграции 0007 установите также новую версию плановой службы. Обе службы используют `/usr/bin/flock` и один файл блокировки. Веб-процесс и службы работают под movieswipe, база расположена в `/var/lib/movieswipe`. Из каталога проекта выполните
+
+```bash
+sudo install -d -o movieswipe -g movieswipe -m 0700 /var/lib/movieswipe/catalog-refresh
+sudo install -m 0644 deploy/movieswipe-sync.service deploy/movieswipe-refresh.{path,service} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now movieswipe-refresh.path movieswipe-sync.timer
+sudo systemctl status movieswipe-refresh.path
+```
+
+Django создаёт один файл pending в каталоге catalog-refresh рядом с базой. Наблюдатель systemd запускает run_refresh, который вызывает sync_titles --pages 10, записывает результат и освобождает очередь. При сбое проверьте `sudo journalctl -u movieswipe-refresh.service -n 30`. При штатной работе после завершения служба неактивна, а наблюдатель ожидает следующего запроса. Для другой папки базы измените пути к маркеру и общей блокировке во всех трёх файлах.

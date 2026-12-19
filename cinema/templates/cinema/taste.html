@@ -1,0 +1,57 @@
+{% extends "cinema/base.html" %}
+{% block title %}Мой киновкус{% endblock %}
+{% block content %}
+  <section class="wrap room taste">
+    <h1>Мой киновкус</h1>
+    <div class="tabs" aria-label="Формат">
+      <a href="{% url 'taste' %}" {% if not kind %}aria-current="page"{% endif %}>Всё</a>
+      <a href="?kind=movie" {% if kind == 'movie' %}aria-current="page"{% endif %}>Фильмы</a>
+      <a href="?kind=tv" {% if kind == 'tv' %}aria-current="page"{% endif %}>Сериалы</a>
+    </div>
+    {% if total %}
+      <div class="taste-summary">
+        <div class="ring" style="--liked: {{ yes_end|floatformat:'2u' }}%; --maybe: {{ maybe_end|floatformat:'2u' }}%">
+          <div><strong>{{ total }}</strong><small>Оценено</small></div>
+        </div>
+        <dl class="legend">
+          <div><dt>Хочу</dt><dd>{{ yes }}</dd></div>
+          <div><dt>Можно</dt><dd>{{ maybe }}</dd></div>
+          <div><dt>Не хочу</dt><dd>{{ no }}</dd></div>
+        </dl>
+        <div class="taste-rating">
+          {% if rated %}
+            <strong><svg aria-hidden="true"><use href="#star"/></svg>{{ rating|floatformat:1 }}</strong>
+            <p>Средний рейтинг TMDB</p>
+            <small>В расчёте только «Хочу» с рейтингом · {{ rated }}</small>
+          {% else %}
+            <p>Средний рейтинг TMDB</p>
+            <small>Появится, когда вы выберете «Хочу» для карточки с рейтингом.</small>
+          {% endif %}
+        </div>
+      </div>
+      <section class="chart">
+        <div class="tabs" data-charts hidden>
+          <button aria-controls="genres" aria-pressed="true">Жанры</button>
+          <button aria-controls="decades" aria-pressed="false">Десятилетия</button>
+        </div>
+        <p>«Хочу» даёт 100%, «Можно» — 50%, «Не хочу» — 0%. Раскройте строку, чтобы увидеть оценки.</p>
+        <div id="genres">
+          <h2>По жанрам</h2>
+          {% include "cinema/taste_rows.html" with rows=genres %}
+        </div>
+        <div id="decades">
+          <h2>По году выхода</h2>
+          {% include "cinema/taste_rows.html" with rows=decades %}
+        </div>
+      </section>
+      <small>Берём последнюю оценку каждой доступной карточки в режиме «Для себя» в этом браузере. Один фильм может войти в несколько жанров. Для десятилетий нужен год выхода.</small>
+    {% else %}
+      <div class="taste-empty">
+        <svg aria-hidden="true"><use href="#taste"/></svg>
+        <h2>Пока нет оценок{% if kind == "tv" %} сериалов{% elif kind == "movie" %} фильмов{% endif %}</h2>
+        <p>Оцените карточки в режиме «Для себя». Здесь появятся любимые жанры и десятилетия. Голоса из общих комнат остаются в этих комнатах.</p>
+      </div>
+    {% endif %}
+    <a class="primary fit" href="{% url 'setup' 'solo' %}{% if kind %}?kind={{ kind }}{% endif %}">Подобрать для себя</a>
+  </section>
+{% endblock %}

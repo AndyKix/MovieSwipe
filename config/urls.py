@@ -10,6 +10,7 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("about/", TemplateView.as_view(template_name="cinema/about.html"), name="about"),
     path("catalog/", views.catalog, name="catalog"),
+    path("taste/", views.taste, name="taste"),
     path("list/", views.watchlist, name="list"),
     path("new/<slug:mode>/", views.setup, name="setup"),
     path("r/<slug:code>/", views.room, name="room"),

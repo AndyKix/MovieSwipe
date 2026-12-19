@@ -22,6 +22,10 @@
           <img width="36" height="32" src="{% static 'cinema/logo.svg' %}" alt="">
           MovieSwipe
         </a>
+        <a class="navlink" href="{% url 'taste' %}" aria-label="Киновкус"
+           {% if request.resolver_match.url_name == 'taste' %}aria-current="page"{% endif %}>
+          <svg aria-hidden="true"><use href="#taste"/></svg><span>Киновкус</span>
+        </a>
         <a class="navlink" href="{% url 'list' %}" aria-label="Мой список"
            {% if request.resolver_match.url_name == 'list' %}aria-current="page"{% endif %}>
           <svg aria-hidden="true"><use href="#bookmark"/></svg><span>Мой список</span>

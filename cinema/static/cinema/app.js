@@ -188,3 +188,21 @@ setupDeck();
 landing();
 roomStatus();
 bindBallot();
+
+function tasteCharts() {
+  const tabs = find('[data-charts]');
+  if (!tabs) return;
+  const buttons = [...tabs.querySelectorAll('button')];
+  function select(button) {
+    for (const tab of buttons) {
+      const group = document.getElementById(tab.getAttribute('aria-controls'));
+      group.hidden = tab !== button;
+      group.querySelector('h2').classList.add('sr-only');
+      tab.setAttribute('aria-pressed', String(tab === button));
+    }
+  }
+  for (const button of buttons) button.onclick = () => select(button);
+  select(buttons[0]);
+  tabs.hidden = false;
+}
+tasteCharts();

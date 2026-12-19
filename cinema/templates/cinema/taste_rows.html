@@ -1,0 +1,17 @@
+{% for row in rows %}
+  <details class="bar-row">
+    <summary>
+      <span>{{ row.name }} <small>· {{ row.total }}</small></span>
+      <progress aria-hidden="true" max="100" value="{{ row.percent|floatformat:'-1u' }}"></progress>
+      <b>{{ row.percent|floatformat:"-1" }}%</b>
+      <svg aria-hidden="true"><use href="#next"/></svg>
+    </summary>
+    <div class="breakdown">
+      {% for title, reaction in row.items %}
+        <div><span>{{ title.name }} <small>{{ title.release_date|date:"Y" }}</small></span><b>{{ reaction }}</b></div>
+      {% endfor %}
+    </div>
+  </details>
+{% empty %}
+  <p>В каталоге пока нет этих данных для выбранных карточек.</p>
+{% endfor %}

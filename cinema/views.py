@@ -9,6 +9,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 
 from .forms import (
     CatalogForm,
+    FormatForm,
     JoinForm,
     LaunchForm,
     RemoveMemberForm,
@@ -21,6 +22,7 @@ from .services import rooms, telegram
 from .services.catalog import browse_titles, homepage_catalog
 from .services.matching import MatchEngine
 from .services.recommendations import personal_list, recommendations
+from .services.taste import taste_report
 
 
 def viewer_for(request):
@@ -59,10 +61,14 @@ def catalog(request):
 def setup(request, mode):
     if mode not in Room.Mode.values:
         raise Http404
+    initial = {"name": request.session.get("display_name", "")}
+    selection = FormatForm(request.GET)
+    if selection.is_valid() and selection.cleaned_data["kind"]:
+        initial["media_type"] = selection.cleaned_data["kind"]
     form = RoomForm(
         request.POST if request.method == "POST" else None,
         mode=mode,
-        initial={"name": request.session.get("display_name", "")},
+        initial=initial,
     )
     if form.is_valid():
         try:
@@ -162,6 +168,17 @@ def action(request, code, operation):
     except rooms.RoomError as error:
         messages.error(request, str(error))
     return redirect("room", code=code)
+
+
+@require_safe
+@never_cache
+def taste(request):
+    form = FormatForm(request.GET)
+    if not form.is_valid():
+        return HttpResponseBadRequest("Неизвестный формат")
+    kind = form.cleaned_data["kind"]
+    report = taste_report(request.session.get("viewer"), kind)
+    return render(request, "cinema/taste.html", {"kind": kind, **report})
 
 
 @require_safe

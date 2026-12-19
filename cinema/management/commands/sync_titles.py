@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 
 from cinema.services.catalog import seed_catalog, sync_catalog
@@ -34,3 +35,5 @@ class Command(BaseCommand):
                 counts
             )
         )
+        if not options["demo"]:
+            call_command("cache_images", stdout=self.stdout, stderr=self.stderr)

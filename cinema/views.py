@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.http import Http404, HttpResponseBadRequest, JsonResponse
+from django.http import FileResponse, Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -19,6 +19,7 @@ from .forms import (
 from .models import Room, Title, Viewer, Vote
 from .services import rooms, telegram
 from .services.catalog import browse_titles, homepage_catalog
+from .services.images import find_image
 from .services.invites import invitation
 from .services.matching import MatchEngine
 from .services.recommendations import personal_list, recommendations
@@ -220,3 +221,16 @@ def telegram_launch(request):
             return redirect("room", code=code)
         return redirect("home")
     return render(request, "cinema/telegram.html", {"form": form})
+
+
+@require_safe
+def artwork(request, size, filename):
+    file = find_image(size, filename)
+    if file is None:
+        raise Http404
+    try:
+        response = FileResponse(file.open("rb"))
+    except FileNotFoundError as error:
+        raise Http404 from error
+    response["Cache-Control"] = "public, max-age=604800"
+    return response

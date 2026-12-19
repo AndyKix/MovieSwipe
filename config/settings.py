@@ -69,6 +69,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 FORCE_SCRIPT_NAME = os.getenv("APP_PREFIX", "").rstrip("/") or None
 STATIC_URL = (FORCE_SCRIPT_NAME or "") + "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+IMAGE_CACHE = Path(DATABASES["default"]["NAME"]).parent / "tmdb-images"
 SESSION_COOKIE_NAME = "movieswipe_session"
 CSRF_COOKIE_NAME = "movieswipe_csrf"
 SESSION_COOKIE_PATH = CSRF_COOKIE_PATH = (FORCE_SCRIPT_NAME or "") + "/"

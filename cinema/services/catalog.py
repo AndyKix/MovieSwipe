@@ -7,15 +7,8 @@ from django.db import transaction
 
 from cinema.models import Genre, Media, Room, Title
 
+from .images import image_path
 from .quality import EXCLUDED_GENRES, MIN_RATING, approved_fields
-
-
-def image_path(value):
-    return (
-        value
-        if isinstance(value, str) and re.fullmatch(r"/[\w-]{1,150}\.(jpg|png|webp)", value)
-        else ""
-    )
 
 
 @transaction.atomic
@@ -157,10 +150,14 @@ def candidates(data):
     return titles
 
 
+def featured_movies(titles):
+    return titles.filter(media_type=Media.MOVIE).exclude(backdrop_path="").order_by("pk")[:3]
+
+
 def homepage_catalog():
     titles = Title.listed.prefetch_related("genres")
     movies = titles.filter(media_type=Media.MOVIE)
-    features = list(movies.exclude(backdrop_path="").order_by("pk")[:3])
+    features = list(featured_movies(titles))
     # Each featured title needs a matching details dialog in the shelf.
     other_movies = movies.exclude(pk__in=[t.pk for t in features]).order_by(
         "-vote_count", "pk"

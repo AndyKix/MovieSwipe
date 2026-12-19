@@ -12,6 +12,7 @@ env/
 .vscode/
 .DS_Store
 staticfiles/
+tmdb-images/
 .ruff_cache/
 local_settings.py
 *.swp

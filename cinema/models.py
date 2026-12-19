@@ -4,6 +4,8 @@ import uuid
 from django.db import models
 from django.db.models import Q
 
+from .services.images import BACKDROP, POSTER, image_url
+
 
 def invite_code():
     return secrets.token_urlsafe(12)
@@ -85,9 +87,11 @@ class Title(models.Model):
 
     @property
     def poster(self):
-        return (
-            "https://image.tmdb.org/t/p/w500" + self.poster_path if self.poster_path else ""
-        )
+        return image_url(POSTER, self.poster_path)
+
+    @property
+    def backdrop(self):
+        return image_url(BACKDROP, self.backdrop_path)
 
 
 class Room(models.Model):

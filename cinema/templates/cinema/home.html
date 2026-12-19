@@ -3,7 +3,7 @@
   <section class="hero" aria-label="Кадры из фильмов">
     {% for movie in features %}
       <div class="scene" {% if not forloop.first %}hidden{% endif %}>
-        <img alt="" width="1280" height="720" src="https://image.tmdb.org/t/p/w1280{{ movie.backdrop_path }}"
+        <img alt="" width="1280" height="720" src="{{ movie.backdrop }}"
              {% if forloop.first %}fetchpriority="high"{% endif %}>
         <div class="caption">
           <button class="film-link" data-details="title-{{ movie.id }}" aria-haspopup="dialog">

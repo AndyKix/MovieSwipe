@@ -9,12 +9,16 @@ class MatchEngine:
         self.people = room.members.count()
 
     def scores(self):
-        return self.room.cards.select_related("title").annotate(
-            responses=Count("votes"),
-            points=Sum("votes__value"),
-            yes=Count("votes", filter=Q(votes__value=Vote.Choice.YES)),
-            maybe=Count("votes", filter=Q(votes__value=Vote.Choice.MAYBE)),
-            no=Count("votes", filter=Q(votes__value=Vote.Choice.NO)),
+        return (
+            self.room.cards.filter(title__is_listed=True)
+            .select_related("title")
+            .annotate(
+                responses=Count("votes"),
+                points=Sum("votes__value"),
+                yes=Count("votes", filter=Q(votes__value=Vote.Choice.YES)),
+                maybe=Count("votes", filter=Q(votes__value=Vote.Choice.MAYBE)),
+                no=Count("votes", filter=Q(votes__value=Vote.Choice.NO)),
+            )
         )
 
     def rank(self):

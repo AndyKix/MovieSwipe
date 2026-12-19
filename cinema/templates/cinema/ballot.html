@@ -1,7 +1,7 @@
 <div class="voting">
   <div class="progress">
-    <b>{{ card.position }} из {{ total }}</b>
-    <progress aria-label="Карточка в раунде" value="{{ card.position }}" max="{{ total }}"></progress>
+    <b>{{ position }} из {{ total }}</b>
+    <progress aria-label="Карточка в раунде" value="{{ position }}" max="{{ total }}"></progress>
     {% if editing %}
       <a href="{% url 'room' room.code %}">Отменить</a>
     {% elif previous %}

@@ -28,7 +28,7 @@ class RoundTests(TestCase):
         cls.owner = cls.players[0]
         for i in range(3):
             Title.objects.create(
-                media_type="movie", tmdb_id=i + 1, name=f"Кино {i}", rating=7
+                is_listed=True, media_type="movie", tmdb_id=i + 1, name=f"Кино {i}", rating=7
             )
         cls.room = rooms.create(cls.owner, "party", options())
         cls.cards = list(cls.room.cards.all())
@@ -95,7 +95,9 @@ class RoundTests(TestCase):
 
     def test_filters_and_unknown_duration(self):
         for i, minutes in enumerate([42, 45, 52, None], 1):
-            Title.objects.create(name=str(i), media_type="tv", tmdb_id=i, runtime_min=minutes)
+            Title.objects.create(
+                is_listed=True, name=str(i), media_type="tv", tmdb_id=i, runtime_min=minutes
+            )
 
         def count(limit):
             return candidates(options(media_type="tv", minutes=limit)).count()
@@ -112,7 +114,7 @@ class RoundTests(TestCase):
             rooms.vote(solo.code, self.owner, card.pk, value)
         for i, genre in enumerate(genres, 10):
             Title.objects.create(
-                name=str(i), tmdb_id=i, media_type="movie", rating=i - 5
+                is_listed=True, name=str(i), tmdb_id=i, media_type="movie", rating=i - 5
             ).genres.add(genre)
         result = recommendations(self.owner, "movie")
         self.assertTrue(result["personal"])
@@ -125,7 +127,7 @@ class WebTests(TestCase):
     def setUp(self):
         self.data = {"media_type": "movie", "name": "Маша", "size": "5"}
         self.movie = Title.objects.create(
-            name="Солярис", media_type="movie", tmdb_id=1, rating=8.0
+            is_listed=True, name="Солярис", media_type="movie", tmdb_id=1, rating=8.0
         )
         self.guest = Client()
 

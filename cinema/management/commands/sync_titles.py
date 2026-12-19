@@ -9,7 +9,11 @@ class Command(BaseCommand):
     help = "Обновить фильмы и сериалы из TMDB или добавить примеры без токена"
 
     def add_arguments(self, parser):
-        parser.add_argument("--demo", action="store_true")
+        modes = parser.add_mutually_exclusive_group()
+        modes.add_argument("--demo", action="store_true")
+        modes.add_argument(
+            "--review", action="store_true", help="Проверить также старый каталог"
+        )
         parser.add_argument("--pages", type=int, default=1, choices=range(1, 11))
 
     def handle(self, *args, **options):
@@ -17,7 +21,11 @@ class Command(BaseCommand):
             counts = (
                 seed_catalog()
                 if options["demo"]
-                else sync_catalog(TMDBClient(settings.TMDB_TOKEN), options["pages"])
+                else sync_catalog(
+                    TMDBClient(settings.TMDB_TOKEN),
+                    options["pages"],
+                    review=options["review"],
+                )
             )
         except ImportFailure as error:
             raise CommandError(str(error)) from error

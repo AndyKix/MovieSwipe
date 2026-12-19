@@ -1,12 +1,13 @@
 import re
 from collections import Counter
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 from django.db import transaction
-from django.utils import timezone
 
-from cinema.models import Genre, Media, Title
+from cinema.models import Genre, Media, Room, Title
+
+from .quality import EXCLUDED_GENRES, MIN_RATING, approved_fields
 
 
 def image_path(value):
@@ -14,44 +15,6 @@ def image_path(value):
         value
         if isinstance(value, str) and re.fullmatch(r"/[\w-]{1,150}\.(jpg|png|webp)", value)
         else ""
-    )
-
-
-def parse_row(row, kind):
-    if not isinstance(row, dict) or row.get("adult"):
-        return None
-    name = row.get("title" if kind == Media.MOVIE else "name")
-    key = row.get("id")
-    ids = row.get("genre_ids")
-    if (
-        type(key) is not int
-        or not 0 < key < 2**31
-        or not isinstance(name, str)
-        or not name.strip()
-        or not isinstance(ids, list)
-        or not all(type(i) is int for i in ids)
-    ):
-        return None
-    rating = row.get("vote_average")
-    if (
-        type(rating) not in (int, float)
-        or not 0 <= rating <= 10
-        or row.get("vote_count") == 0
-    ):
-        rating = None
-    try:
-        released = date.fromisoformat(
-            row.get("release_date" if kind == Media.MOVIE else "first_air_date")
-        )
-    except (ValueError, TypeError):
-        released = None
-    return dict(
-        name=name.strip()[:300],
-        rating=rating,
-        release_date=released,
-        poster_path=image_path(row.get("poster_path")),
-        backdrop_path=image_path(row.get("backdrop_path")),
-        overview=row["overview"] if isinstance(row.get("overview"), str) else "",
     )
 
 
@@ -71,37 +34,73 @@ def store_title(kind, key, fields, genres):
     return "created" if created else "updated"
 
 
-def sync_catalog(client, pages):
+def refresh_title(client, kind, key, names):
+    row = client.details(kind, key)
+    fields = approved_fields(row, kind) if row.get("id") == key else None
+    poster = image_path(row.get("poster_path"))
+    if fields and poster:
+        ids = fields.pop("genre_ids")
+        genres = {i: names[i] for i in ids if i in names}
+        existing = Title.objects.filter(media_type=kind, tmdb_id=key, demo=False).first()
+        previous = existing.runtime_min if existing else None
+        if kind == Media.TV:
+            runtime = previous or client.episode_runtime(key)
+        else:
+            runtime = row.get("runtime")
+        if type(runtime) is not int or not 0 < runtime < 32768:
+            runtime = previous
+        if genres and (kind == Media.TV or (runtime and runtime >= 60)):
+            fields.update(
+                runtime_min=runtime,
+                poster_path=poster,
+                backdrop_path=image_path(row.get("backdrop_path")),
+                is_listed=True,
+                demo=False,
+            )
+            return store_title(kind, key, fields, genres)
+
+    Title.listed.filter(media_type=kind, tmdb_id=key).update(is_listed=False)
+    return "skipped"
+
+
+def sync_catalog(client, pages, *, review=False):
+    from .rooms import finish_if_complete
+
+    counts = import_titles(client, pages, review=review)
+    # A removed card may have been the last one waiting for votes.
+    affected = Room.objects.exclude(state=Room.State.DONE).filter(
+        cards__title__is_listed=False
+    )
+    for room in affected.distinct():
+        finish_if_complete(room)
+    return counts
+
+
+def import_titles(client, pages, *, review):
     counts = Counter()
     for kind in Media.values:
         names = client.genres(kind)
         seen = set()
         for page in range(1, pages + 1):
             for row in client.page(kind, page):
-                fields = parse_row(row, kind)
-                if fields is None or row["id"] in seen:
+                key = row.get("id") if isinstance(row, dict) else None
+                if type(key) is not int or not 0 < key < 2**31 or key in seen:
                     counts["skipped"] += 1
                     continue
-                key = row["id"]
                 seen.add(key)
-                existing = Title.objects.filter(
-                    media_type=kind, tmdb_id=key, demo=False
-                ).first()
-                if (
-                    existing
-                    and existing.runtime_min
-                    and existing.updated_at > timezone.now() - timedelta(days=1)
-                ):
-                    runtime = existing.runtime_min
-                else:
-                    runtime = client.runtime(kind, key)
-                if type(runtime) is int and 0 < runtime < 32768:
-                    fields["runtime_min"] = runtime
-                else:
-                    fields["runtime_min"] = existing.runtime_min if existing else None
-                fields["demo"] = False
-                genres = {i: names[i] for i in row["genre_ids"] if i in names}
-                counts[store_title(kind, key, fields, genres)] += 1
+                counts[refresh_title(client, kind, key, names)] += 1
+
+        # Review legacy records once. On later runs recheck published titles even
+        # when they have dropped off the discovery pages.
+        if review:
+            old = Title.objects.filter(rating__gte=MIN_RATING[kind]).exclude(
+                genres__tmdb_id__in=EXCLUDED_GENRES
+            )
+        else:
+            old = Title.listed.all()
+        keys = set(old.filter(media_type=kind).values_list("tmdb_id", flat=True))
+        for key in sorted(keys - seen):
+            counts[refresh_title(client, kind, key, names)] += 1
     return counts
 
 
@@ -128,6 +127,7 @@ def seed_catalog():
             backdrop_path=BACKDROPS.get(key, ""),
             overview=overview,
             demo=True,
+            is_listed=True,
         )
         counts[
             store_title(kind, key, fields, {int(i): GENRES[int(i)] for i in ids.split()})
@@ -136,7 +136,7 @@ def seed_catalog():
 
 
 def candidates(data):
-    titles = Title.objects.filter(media_type=data["media_type"])
+    titles = Title.listed.filter(media_type=data["media_type"])
     if data["genres"]:
         # DISTINCT and random ordering together can repeat a multi-genre title.
         matching = titles.filter(genres__in=data["genres"]).values("pk")
@@ -149,12 +149,14 @@ def candidates(data):
 
 
 def homepage_catalog():
-    titles = Title.objects.prefetch_related("genres")
+    titles = Title.listed.prefetch_related("genres")
     movies = titles.filter(media_type=Media.MOVIE)
     features = list(movies.exclude(backdrop_path="").order_by("pk")[:3])
     # Each featured title needs a matching details dialog in the shelf.
-    other_movies = movies.exclude(pk__in=[t.pk for t in features]).order_by("-pk")
-    series = titles.filter(media_type=Media.TV).order_by("-pk")
+    other_movies = movies.exclude(pk__in=[t.pk for t in features]).order_by(
+        "-vote_count", "pk"
+    )
+    series = titles.filter(media_type=Media.TV).order_by("-vote_count", "pk")
     limit = 18
     return {
         "titles": features
@@ -166,7 +168,7 @@ def homepage_catalog():
 
 
 def browse_titles(*, q, kind):
-    titles = Title.objects.prefetch_related("genres").order_by("-pk")
+    titles = Title.listed.prefetch_related("genres").order_by("-rating", "-vote_count", "pk")
     if kind:
         titles = titles.filter(media_type=kind)
     if q:

@@ -39,7 +39,18 @@ class Genre(models.Model):
         return self.name
 
 
+class ListedTitles(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(is_listed=True)
+
+
 class Title(models.Model):
+    objects = models.Manager()
+    listed = ListedTitles()
+    is_listed = models.BooleanField(default=False, verbose_name="В каталоге")
+    vote_count = models.PositiveIntegerField(default=0)
+    original_language = models.CharField(max_length=2, blank=True)
+    countries = models.JSONField(default=list, blank=True)
     media_type = models.CharField(max_length=5, choices=Media)
     tmdb_id = models.PositiveIntegerField()
     name = models.CharField(max_length=300)

@@ -7,9 +7,10 @@ admin.site.site_header = "MovieSwipe"
 
 @admin.register(Title)
 class TitleAdmin(admin.ModelAdmin):
-    list_display = ["name", "media_type", "rating", "runtime_min", "demo"]
+    list_display = ["name", "media_type", "rating", "vote_count", "is_listed", "demo"]
     search_fields = ["name", "=tmdb_id"]
-    list_filter = ["media_type", "demo"]
+    list_filter = ["is_listed", "media_type", "demo"]
+    readonly_fields = ["is_listed", "countries", "original_language", "vote_count"]
     filter_horizontal = ["genres"]
 
 

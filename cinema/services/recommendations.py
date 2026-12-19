@@ -8,7 +8,9 @@ from cinema.models import Room, Title, Vote
 
 def personal_list(viewer, kind=None):
     votes = Vote.objects.filter(
-        participant__viewer=viewer, participant__room__mode=Room.Mode.SOLO
+        participant__viewer=viewer,
+        participant__room__mode=Room.Mode.SOLO,
+        room_title__title__is_listed=True,
     )
     if kind:
         votes = votes.filter(room_title__title__media_type=kind)
@@ -26,7 +28,7 @@ def recommendations(viewer, kind):
     history = personal_list(viewer, kind)
     likes = [title for title, value in history.items() if value == Vote.Choice.YES]
     unseen = (
-        Title.objects.filter(media_type=kind)
+        Title.listed.filter(media_type=kind)
         .exclude(pk__in=[t.pk for t in history])
         .prefetch_related("genres")
         .order_by(F("rating").desc(nulls_last=True), "pk")

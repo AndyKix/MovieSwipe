@@ -63,7 +63,7 @@ def setup(request, mode):
     return render(
         request,
         "cinema/setup.html",
-        {"form": form, "mode": Room.Mode(mode), "has_data": Title.objects.exists()},
+        {"form": form, "mode": Room.Mode(mode), "has_data": Title.listed.exists()},
     )
 
 

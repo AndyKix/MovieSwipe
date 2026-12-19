@@ -2,6 +2,8 @@
 
 import requests
 
+from .quality import discovery_filters
+
 
 class ImportFailure(Exception):
     pass
@@ -57,14 +59,18 @@ class TMDBClient:
 
     def page(self, kind, page):
         rows = self.get(
-            f"discover/{kind}", page=page, include_adult="false", sort_by="popularity.desc"
+            f"discover/{kind}",
+            page=page,
+            include_adult="false",
+            sort_by="popularity.desc",
+            **discovery_filters(kind),
         ).get("results")
         if not isinstance(rows, list):
             raise ImportFailure("Отсутствует список результатов.")
         return rows
 
-    def runtime(self, kind, external_id):
-        path = f"{kind}/{external_id}"
-        if kind == "tv":
-            path += "/season/1/episode/1"
-        return self.get(path, optional=True).get("runtime")
+    def details(self, kind, external_id):
+        return self.get(f"{kind}/{external_id}", optional=True)
+
+    def episode_runtime(self, external_id):
+        return self.get(f"tv/{external_id}/season/1/episode/1", optional=True).get("runtime")

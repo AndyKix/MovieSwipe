@@ -53,7 +53,9 @@ class RoomForm(JoinForm):
         super().__init__(*args, **kwargs)
         if mode == Room.Mode.SOLO:
             del self.fields["name"]
-        self.fields["genres"].queryset = Genre.objects.filter(titles__isnull=False).distinct()
+        self.fields["genres"].queryset = Genre.objects.filter(
+            titles__is_listed=True
+        ).distinct()
 
     def clean(self):
         data = super().clean()

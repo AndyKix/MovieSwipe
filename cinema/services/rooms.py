@@ -1,6 +1,6 @@
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 
 from cinema.models import Room, RoomTitle, Vote
@@ -99,7 +99,7 @@ def change_result(code, viewer, mode):
 def vote(code, viewer, card, value):
     room = locked(code)
     member = get_object_or_404(room.members, viewer=viewer)
-    item = get_object_or_404(room.cards, pk=card)
+    item = get_object_or_404(room.cards, pk=card, title__is_listed=True)
     if room.state != Room.State.ACTIVE:
         if member.votes.filter(room_title=item, value=value).exists():
             return
@@ -107,35 +107,49 @@ def vote(code, viewer, card, value):
     Vote.objects.update_or_create(
         participant=member, room_title=item, defaults={"value": value}
     )
-    if (
-        Vote.objects.filter(participant__room=room).count()
-        == room.members.count() * room.cards.count()
+    finish_if_complete(room)
+
+
+def finish_if_complete(room):
+    total = room.cards.filter(title__is_listed=True).count()
+    votes = Vote.objects.filter(participant__room=room, room_title__title__is_listed=True)
+    if not total or (
+        room.state == Room.State.ACTIVE and votes.count() == room.members.count() * total
     ):
         room.state = Room.State.DONE
         room.save(update_fields=["state"])
 
 
 def progress(room):
-    total = room.cards.count()
-    members = list(room.members.annotate(answered=Count("votes")).order_by("id"))
+    total = room.cards.filter(title__is_listed=True).count()
+    members = list(
+        room.members.annotate(
+            answered=Count("votes", filter=Q(votes__room_title__title__is_listed=True))
+        ).order_by("id")
+    )
     finished = sum(m.answered == total for m in members)
     return {
         "members": members,
         "total": total,
         "finished": finished,
         "can_start": len(members) >= 2,
-        "revision": f"{room.state}:{room.result_mode}:{len(members)}:{finished}",
+        "revision": f"{room.state}:{room.result_mode}:{total}:{len(members)}:{finished}",
     }
 
 
 def current_card(room, member, edit):
-    previous = member.votes.order_by("-updated_at").first()
-    deck = room.cards.select_related("title").prefetch_related("title__genres")
-    pending = deck.exclude(pk__in=member.votes.values("room_title_id"))
+    votes = member.votes.filter(room_title__title__is_listed=True)
+    previous = votes.order_by("-updated_at").first()
+    deck = (
+        room.cards.filter(title__is_listed=True)
+        .select_related("title")
+        .prefetch_related("title__genres")
+    )
+    pending = deck.exclude(pk__in=votes.values("room_title_id"))
     card = deck.get(pk=previous.room_title_id) if edit and previous else pending.first()
     return {
         "card": card,
+        "position": deck.filter(position__lte=card.position).count() if card else None,
         "previous": previous,
         "editing": bool(edit and previous),
-        "answered": member.votes.count(),
     }

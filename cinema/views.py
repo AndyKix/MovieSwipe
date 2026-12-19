@@ -4,6 +4,7 @@ from django.core.paginator import Paginator
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from .forms import CatalogForm, JoinForm, LaunchForm, ResultForm, RoomForm, VoteForm
@@ -157,12 +158,16 @@ def watchlist(request):
 
 
 @require_http_methods(["GET", "HEAD", "POST"])
+@never_cache
 def telegram_launch(request):
     if not telegram.enabled():
         raise Http404
     form = LaunchForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
-        name, code = form.cleaned_data["init_data"]
+        name, code, user_id = form.cleaned_data["init_data"]
+        if request.session.get("telegram_user") not in (None, user_id):
+            request.session.flush()
+        request.session["telegram_user"] = user_id
         request.session["display_name"] = name
         if code:
             return redirect("room", code=code)

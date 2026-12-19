@@ -35,10 +35,13 @@ def verify_launch(raw):
         if not -30 <= time.time() - int(fields["auth_date"]) <= 300:
             raise invalid
         user = json.loads(fields["user"])
+        user_id = user["id"]
+        if type(user_id) is not int or user_id < 1:
+            raise invalid
         name = user["first_name"]
         code = fields.get("start_param", "")
         if not isinstance(name, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{0,20}", code):
             raise invalid
-        return name[:32], code
+        return name.strip()[:32], code, user_id
     except (ValueError, TypeError, KeyError) as error:
         raise invalid from error

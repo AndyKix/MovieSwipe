@@ -1,21 +1,13 @@
 {% extends "cinema/base.html" %}
-{% block scripts %}<script src="https://telegram.org/js/telegram-web-app.js?65"></script>{% endblock %}
+{% block title %}Вход из Telegram{% endblock %}
 {% block content %}
   <section class="narrow">
     <h1>MovieSwipe</h1>
     {% if form.errors %}
       <div role="alert">{{ form.init_data.errors }}</div>
     {% else %}
-      <p>Откройте приглашение в Telegram или выберите фильм в браузере</p>
-      <form method="post" id="launch">{% csrf_token %}{{ form.init_data }}</form>
-      <script>
-        const app = window.Telegram?.WebApp;
-        if (app?.initData) {
-          app.ready();
-          document.getElementById("id_init_data").value = app.initData;
-          document.getElementById("launch").requestSubmit();
-        }
-      </script>
+      <p id="launch-status">Откройте приложение в Telegram или продолжите в браузере.</p>
+      <form method="post" id="launch" action="{% url 'telegram' %}">{% csrf_token %}{{ form.init_data }}</form>
     {% endif %}
     <a class="primary fit" href="{% url 'home' %}">Открыть в браузере</a>
   </section>

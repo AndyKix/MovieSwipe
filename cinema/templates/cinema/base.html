@@ -8,7 +8,10 @@
     <title>{% block title %}Что смотрим сегодня?{% endblock %} · MovieSwipe</title>
     <link rel="icon" href="{% static 'cinema/logo.svg' %}">
     <link rel="stylesheet" href="{% static 'cinema/style.css' %}">
-    {% block scripts %}{% endblock %}
+    {% if request.resolver_match.url_name == "telegram" or request.session.telegram_user %}
+      <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+      <script defer src="{% static 'cinema/telegram.js' %}"></script>
+    {% endif %}
     <script defer src="{% static 'cinema/app.js' %}"></script>
   </head>
   <body>

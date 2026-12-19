@@ -1,2 +1,8 @@
 <h2>Хочу посмотреть</h2>
-<div class="grid">{% for item in likes %}{% include "cinema/tile.html" %}{% empty %}<p class="wide">Отмечайте «Хочу» в режиме «Для себя», чтобы сохранить фильмы и сериалы.</p>{% endfor %}</div>
+<div class="grid">
+  {% for item in likes %}
+    {% include "cinema/tile.html" %}
+  {% empty %}
+    <p class="wide">В режиме «Для себя» нажмите «Хочу», чтобы сохранить здесь фильм или сериал</p>
+  {% endfor %}
+</div>

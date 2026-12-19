@@ -2,12 +2,15 @@
 {% block title %}{{ mode.label }}{% endblock %}
 {% block content %}
   <section class="narrow">
-    <a class="back" href="{% url 'home' %}">← Выбор режима</a>
+    <a class="back" href="{% url 'home' %}"><svg class="flip"><use href="#arrow"/></svg> Выбор режима</a>
     <h1>{{ mode.label }}</h1>
-    {% if not has_data %}<p>Каталог пока пуст. Загляните позже.</p>{% else %}
+    {% if not has_data %}
+      <p>Каталог пока пуст. Загляните позже.</p>
+    {% else %}
       <form method="post" class="panel setup" id="settings">
-        {% csrf_token %}{{ form.non_field_errors }}
-        {% if form.name %}<label>{{ form.name.label }}{{ form.name }}</label>{{ form.name.errors }}{% endif %}
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% if form.name %}<div><label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>{{ form.name }}{{ form.name.errors }}</div>{% endif %}
         <fieldset>
           <legend>Что выбираем?</legend>
           <div class="choices">{{ form.media_type }}</div>
@@ -15,21 +18,33 @@
         </fieldset>
         <fieldset>
           <legend>Жанры <small>Можно несколько</small></legend>
-          <div class="tags select-tags">
-            {% for genre in form.genres %}<label data-genre="{{ genre.data.value.instance.media_type }}">{{ genre.tag }}<span>{{ genre.choice_label }}</span></label>{% endfor %}
+          <div class="select-tags">
+            {% for genre in form.genres %}
+              <label data-genre="{{ genre.data.value.instance.media_type }}">{{ genre.tag }}<span>{{ genre.choice_label }}</span></label>
+            {% endfor %}
           </div>
           {{ form.genres.errors }}
         </fieldset>
         <div class="pair">
-          <label>Рейтинг от{{ form.rating }}{{ form.rating.errors }}</label>
-          <label><span id="duration-label">До, мин</span>{{ form.minutes }}{{ form.minutes.errors }}</label>
+          <div>
+            <label for="{{ form.rating.id_for_label }}">Рейтинг от</label>
+            {{ form.rating }}{{ form.rating.errors }}
+          </div>
+          <div>
+            <label for="{{ form.minutes.id_for_label }}" id="duration-label">Время, мин</label>
+            {{ form.minutes }}
+            {{ form.minutes.errors }}
+          </div>
         </div>
         <fieldset>
           <legend>Карточек в раунде</legend>
           <div class="choices">{{ form.size }}</div>
           {{ form.size.errors }}
         </fieldset>
-        <button class="primary">{% if mode == "solo" %}Начать подбор{% else %}Создать комнату{% endif %} <svg><use href="#arrow" /></svg></button>
+        <button class="primary">
+          {% if mode == "solo" %}Начать подбор{% else %}Создать комнату{% endif %}
+          <svg><use href="#arrow"/></svg>
+        </button>
       </form>
     {% endif %}
   </section>

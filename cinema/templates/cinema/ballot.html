@@ -1,0 +1,30 @@
+<div class="voting">
+  <div class="progress">
+    <b>{{ card.position }} из {{ total }}</b>
+    <progress aria-label="Карточка в раунде" value="{{ card.position }}" max="{{ total }}"></progress>
+    {% if editing %}
+      <a href="{% url 'room' room.code %}">Отменить</a>
+    {% elif previous %}
+      <a href="?edit=1"><svg><use href="#undo"/></svg> Изменить голос</a>
+    {% endif %}
+  </div>
+  <article class="panel ballot" data-swipe>
+    {% include "cinema/poster.html" with item=card.title %}
+    <div class="description">
+      {% include "cinema/info.html" with item=card.title %}
+      <form method="post" class="reactions" action="{% url 'action' room.code 'vote' %}">
+        {% csrf_token %}
+        <input type="hidden" name="card" value="{{ card.pk }}">
+        <button name="value" value="0" aria-keyshortcuts="ArrowLeft">
+          <svg><use href="#cross"/></svg>Не хочу<kbd aria-hidden="true">←</kbd>
+        </button>
+        <button name="value" value="1" aria-keyshortcuts="ArrowDown">
+          <svg><use href="#maybe"/></svg>Можно<kbd aria-hidden="true">↓</kbd>
+        </button>
+        <button name="value" value="2" aria-keyshortcuts="ArrowRight">
+          <svg><use href="#heart"/></svg>Хочу<kbd aria-hidden="true">→</kbd>
+        </button>
+      </form>
+    </div>
+  </article>
+</div>

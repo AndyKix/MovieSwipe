@@ -3,18 +3,20 @@
 {% block content %}
   <section class="narrow">
     <h1>MovieSwipe</h1>
-  {% if form.errors %}<div role="alert">{{ form.init_data.errors }}</div>
-{% else %}
-  <p>Откройте приглашение внутри Telegram или перейдите к выбору в браузере.</p>
-  <form method="post" id="launch">{% csrf_token %}{{ form.init_data }}</form>
-  <script>
-const app = window.Telegram?.WebApp;
-if (app?.initData) {
-    app.ready();
-    document.getElementById("id_init_data").value = app.initData;
-    document.getElementById("launch").requestSubmit();
-}
-  </script>
-{% endif %}
-<a class="primary fit" href="{% url 'home' %}">В браузере</a></section>
+    {% if form.errors %}
+      <div role="alert">{{ form.init_data.errors }}</div>
+    {% else %}
+      <p>Откройте приглашение в Telegram или выберите фильм в браузере</p>
+      <form method="post" id="launch">{% csrf_token %}{{ form.init_data }}</form>
+      <script>
+        const app = window.Telegram?.WebApp;
+        if (app?.initData) {
+          app.ready();
+          document.getElementById("id_init_data").value = app.initData;
+          document.getElementById("launch").requestSubmit();
+        }
+      </script>
+    {% endif %}
+    <a class="primary fit" href="{% url 'home' %}">Открыть в браузере</a>
+  </section>
 {% endblock %}

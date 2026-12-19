@@ -2,9 +2,19 @@
 {% block title %}Приглашение{% endblock %}
 {% block content %}
   <section class="narrow">
-    <p class="eyebrow">Приглашение · {{ room.get_media_type_display }}</p>
-    {% if open %}<h1>Смотрим вместе?</h1>
-      <form method="post"
-            class="panel setup">{% csrf_token %}{{ form.as_div }}<button class="primary">Присоединиться</button></form>
-{% else %}<h1>Вход закрыт</h1><p>Комната заполнена или голосование уже началось.</p><a class="green" href="{% url 'home' %}">Создать свою комнату →</a>{% endif %}</section>
+    <p class="context">Приглашение · {{ room.get_media_type_display }}</p>
+    {% if open %}
+      <h1>Смотрим вместе?</h1>
+      <form method="post" class="panel setup">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div><label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>{{ form.name }}{{ form.name.errors }}</div>
+        <button class="primary">Присоединиться</button>
+      </form>
+    {% else %}
+      <h1>Вход закрыт</h1>
+      <p>Комната заполнена или голосование уже началось</p>
+      <a class="text-link" href="{% url 'home' %}">Создать свою комнату <svg><use href="#arrow"/></svg></a>
+    {% endif %}
+  </section>
 {% endblock %}

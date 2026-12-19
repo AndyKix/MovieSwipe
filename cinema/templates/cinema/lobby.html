@@ -1,0 +1,43 @@
+<div class="lobby">
+  {% if owner %}
+    <h1>{% if room.mode == "duo" %}Пригласите второго зрителя{% else %}Пригласите друзей{% endif %}</h1>
+    <p>Карточек в раунде — {{ total }}. Поделитесь ссылкой и дождитесь участников.</p>
+  {% else %}
+    <h1>Вы в комнате</h1>
+    <p>Карточек в раунде — {{ total }}. Голосование откроется, когда организатор начнёт раунд.</p>
+  {% endif %}
+  <div class="panel setup">
+    <div class="copy">
+      <input aria-label="Ссылка на комнату" type="text" readonly value="{{ invite }}">
+      <button class="secondary" data-copy>
+        <svg><use href="#copy"/></svg><span aria-live="polite">Скопировать</span>
+      </button>
+    </div>
+    {% if telegram_link %}
+      <div class="copy">
+        <input aria-label="Приглашение для Telegram" readonly value="{{ telegram_link }}">
+        <button class="secondary" data-copy>
+          <svg><use href="#copy"/></svg><span aria-live="polite">Telegram</span>
+        </button>
+      </div>
+    {% endif %}
+    <div>
+      <h3>В комнате · {{ members|length }}</h3>
+      {% for person in members %}
+        <div class="member">
+          <b>{{ person.display_name }}</b>
+          {% if person == member %}<small>Вы</small>{% endif %}
+          {% if person.viewer_id == room.owner_id %}<span>Организатор</span>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% if owner %}
+      <form method="post" action="{% url 'action' room.code 'start' %}">
+        {% csrf_token %}
+        <button class="primary" {% if not can_start %}disabled{% endif %}>
+          {% if can_start %}Начать голосование{% else %}Ждём второго участника{% endif %}
+        </button>
+      </form>
+    {% endif %}
+  </div>
+</div>

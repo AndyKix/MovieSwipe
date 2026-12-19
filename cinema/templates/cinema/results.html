@@ -1,0 +1,30 @@
+<div class="ranking">
+  <h1>Общий выбор</h1>
+  {% if owner %}
+    <form method="post" class="tabs results" action="{% url 'action' room.code 'result' %}">
+      {% csrf_token %}
+      <button name="mode" value="best" aria-pressed="{% if room.result_mode == 'best' %}true{% else %}false{% endif %}">Компромисс</button>
+      <button name="mode" value="all" aria-pressed="{% if room.result_mode == 'all' %}true{% else %}false{% endif %}">Единогласно</button>
+    </form>
+  {% else %}
+    <p>Режим «{{ room.get_result_mode_display }}» задаёт организатор</p>
+  {% endif %}
+  {% for result in results %}
+    <article class="match">
+      {% include "cinema/poster.html" with item=result.title %}
+      <div class="identity">
+        <h3>{{ result.title.name }}</h3>
+        <small>{% if result.title.release_date %}{{ result.title.release_date|date:"Y" }} · {% endif %}{{ result.title.duration }}</small>
+      </div>
+      <dl class="tally">
+        <div><dt><svg><use href="#cross"/></svg>Не хочу</dt><dd>{{ result.no }}</dd></div>
+        <div><dt><svg><use href="#maybe"/></svg>Можно</dt><dd>{{ result.maybe }}</dd></div>
+        <div><dt><svg><use href="#heart"/></svg>Хочу</dt><dd>{{ result.yes }}</dd></div>
+      </dl>
+      <b class="score">{{ result.percent }}%<span>совпадения</span></b>
+    </article>
+  {% empty %}
+    <p>{% if room.result_mode == "all" %}Единогласного выбора нет. Попробуйте режим «Компромисс».{% else %}Никто не выбрал «Хочу». Попробуйте другие жанры в новом раунде.{% endif %}</p>
+  {% endfor %}
+  <a class="primary fit" href="{% url 'setup' room.mode %}">Новый раунд</a>
+</div>

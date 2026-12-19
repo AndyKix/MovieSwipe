@@ -3,102 +3,37 @@
 {% block content %}
   <section class="wrap room"
            {% if not card and room.mode != "solo" %}data-poll="{% url 'progress' room.code %}" data-revision="{{ revision }}"{% endif %}>
-    <div class="eyebrow">{{ room.get_mode_display }} <span>·</span> {{ room.get_media_type_display }}</div>
+    <div class="context"><svg aria-hidden="true"><use href="#{{ room.mode }}"/></svg>
+      {{ room.get_mode_display }} · {{ room.get_media_type_display }}
+    </div>
     {% if room.state == "lobby" %}
-      <div class="lobby">
-        <h1>{% if owner %}Позовите друзей{% else %}Вы в комнате{% endif %}</h1>
-        <p>Карточек в подборке — {{ total }}. {% if owner %}Отправьте ссылку тем, с кем будете смотреть.{% else %}Дождитесь, пока организатор начнёт раунд.{% endif %}</p>
-        <div class="panel setup">
-          <div class="copy">
-            <input aria-label="Ссылка на комнату"
-                   type="text"
-                   readonly
-                   value="{{ invite }}"><button class="secondary"
-                                                data-copy>
-              <svg>
-                <use href="#copy" />
-              </svg><span>Скопировать</span>
-            </button>
-          </div>
-          {% if telegram_link %}<div class="copy"><input aria-label="Приглашение для Telegram"
-                                                         readonly
-                                                         value="{{ telegram_link }}"><button class="secondary" data-copy><svg><use href="#copy" /></svg><span>Telegram</span></button></div>{% endif %}
-          <div>
-            <h3>В комнате · {{ members|length }}</h3>
-            {% for person in members %}<div class="member">{{ person.display_name }} {% if person == member %}<small>Вы</small>{% endif %}{% if person.viewer_id == room.owner_id %}<span>Организатор</span>{% endif %}</div>{% endfor %}</div>
-          {% if owner %}<form method="post" action="{% url 'action' room.code 'start' %}">{% csrf_token %}<button class="primary" {% if not can_start %}disabled{% endif %}>{% if can_start %}Начать голосование{% else %}Ждём второго участника…{% endif %}</button></form>{% endif %}
-        </div>
-      </div>
+      {% include "cinema/lobby.html" %}
     {% elif room.state == "active" %}
       {% if card %}
-        <div class="voting">
-          <div class="progress">
-            <b>{{ card.position }} из {{ total }}</b><progress value="{{ card.position }}" max="{{ total }}"></progress>
-          {% if editing %}<a href="{% url 'room' room.code %}">Отменить</a>{% elif previous %}<a href="?edit=1">↶ Изменить голос</a>{% endif %}</div>
-          <article class="panel ballot" data-swipe>
-            {% include "cinema/poster.html" with item=card.title %}
-            <div class="description">
-              {% include "cinema/info.html" with item=card.title %}
-              <form method="post"
-                    class="reactions"
-                    action="{% url 'action' room.code 'vote' %}">
-                {% csrf_token %}
-                <input type="hidden" name="card" value="{{ card.pk }}">
-                <button name="value" value="0" aria-keyshortcuts="ArrowLeft">
-                  <svg>
-                    <use href="#cross" />
-                  </svg>Не хочу
-                </button>
-                <button name="value" value="1" aria-keyshortcuts="ArrowDown"><span>−</span>Можно</button>
-                <button name="value" value="2" aria-keyshortcuts="ArrowRight">
-                  <svg>
-                    <use href="#heart" />
-                  </svg>Хочу
-                </button>
-              </form>
-            </div>
-          </article>
-          <p class="hint">← Не хочу &nbsp;&nbsp; ↓ Можно &nbsp;&nbsp; → Хочу</p>
-        </div>
+        {% include "cinema/ballot.html" %}
       {% else %}
         <div class="lobby">
-          <h1>Ваш выбор принят</h1>
-          <p>Закончили голосовать {{ finished }} из {{ members|length }}. Результаты появятся автоматически.</p>
-        {% if previous %}<a class="green" href="?edit=1">↶ Изменить последний голос</a>{% endif %}</div>
+          <h1>Ждём остальных</h1>
+          <p>Проголосовали {{ finished }} из {{ members|length }}. Когда ответят все, здесь появятся результаты.</p>
+          {% if previous %}
+            <a class="text-link" href="?edit=1"><svg><use href="#undo"/></svg> Изменить последний голос</a>
+          {% endif %}
+        </div>
       {% endif %}
     {% elif room.mode == "solo" %}
       <h1>Ваш выбор</h1>
       {% include "cinema/likes.html" %}
-      <h2>{% if personal %}Попробуйте ещё{% else %}Популярное по рейтингу{% endif %}</h2>
-      <div class="grid">{% for item in suggestions %}{% include "cinema/tile.html" %}{% empty %}<p class="wide">В этом формате больше нет новых карточек. Попробуйте другой формат.</p>{% endfor %}</div>
+      <h2>{% if personal %}По вашим оценкам{% else %}С высоким рейтингом{% endif %}</h2>
+      <div class="grid">
+        {% for item in suggestions %}
+          {% include "cinema/tile.html" %}
+        {% empty %}
+          <p class="wide">Вы уже оценили все карточки. Попробуйте другой формат.</p>
+        {% endfor %}
+      </div>
       <a class="primary fit" href="{% url 'setup' 'solo' %}">Новый раунд</a>
     {% else %}
-      <div class="lobby">
-        <h1>Общий выбор</h1>
-        {% if owner %}
-          <form method="post"
-                class="tabs results"
-                action="{% url 'action' room.code 'result' %}">
-            {% csrf_token %}
-            <button name="mode"
-                    value="best"
-                    {% if room.result_mode == 'best' %}class="selected"{% endif %}>Компромисс</button>
-            <button name="mode"
-                    value="all"
-                    {% if room.result_mode == 'all' %}class="selected"{% endif %}>Единогласно</button></form>
-    {% else %}<p>{{ room.get_result_mode_display }} · Режим выбирает организатор</p>{% endif %}
-    {% for result in results %}
-      <article class="panel match">
-        {% include "cinema/poster.html" with item=result.title %}
-        <div>
-          <b class="green">{{ result.percent }}% совпадения</b>
-          <h3>{{ result.title.name }}</h3>
-          <small>{{ result.title.duration }}</small>
-          <p>Хочу · {{ result.yes }} &nbsp; Можно · {{ result.maybe }} &nbsp; Не хочу · {{ result.no }}</p>
-        </div>
-      </article>
-    {% empty %}<p>{% if room.result_mode == "all" %}Единогласного выбора нет. Попробуйте режим «Компромисс».{% else %}Никто не выбрал «Хочу». Попробуйте другие жанры в новом раунде.{% endif %}</p>{% endfor %}
-    <a class="primary fit" href="{% url 'setup' room.mode %}">Новый раунд</a></div>
-{% endif %}
+      {% include "cinema/results.html" %}
+    {% endif %}
   </section>
 {% endblock %}

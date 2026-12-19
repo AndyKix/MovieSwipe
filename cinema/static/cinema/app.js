@@ -13,7 +13,7 @@ function setupDeck() {
       label.hidden = label.dataset.genre !== media;
       label.querySelector('input').disabled = label.hidden;
     });
-    find('#duration-label').textContent = media === 'tv' ? '1 серия до, мин' : 'Фильм до, мин';
+    find('#duration-label').textContent = media === 'tv' ? 'Первая серия, мин' : 'Фильм, мин';
   }
   form.addEventListener('change', setMedia);
   setMedia();
@@ -28,12 +28,18 @@ function landing() {
     scenes[active].hidden = false;
   });
   const strip = find('.strip');
+  function updateShelf() {
+    const empty = !strip.querySelector('.tile:not([hidden])');
+    find('.shelf .empty').hidden = !empty;
+    all('[data-shift]').forEach(button => button.disabled = empty);
+  }
+  if (strip) updateShelf();
   all('[data-filter]').forEach(button => button.onclick = () => {
     all('[data-filter]').forEach(tab => {
-      tab.classList.toggle('selected', tab === button);
       tab.setAttribute('aria-pressed', String(tab === button));
     });
     all('.tile').forEach(tile => tile.hidden = tile.dataset.kind !== button.dataset.filter);
+    updateShelf();
     strip.scrollLeft = 0;
   });
   all('[data-shift]').forEach(button => button.onclick = () => {
@@ -44,11 +50,18 @@ function landing() {
     if (!forward && strip.scrollLeft < 1) left = max;
     strip.scrollTo({
       left,
-      behavior: 'smooth'
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
     });
   });
   all('[data-details]').forEach(button => button.onclick = () => {
-    document.getElementById(button.dataset.details).showModal();
+    const dialog = document.getElementById(button.dataset.details);
+    const tile = dialog.closest('.tile');
+    // A featured movie can be opened while the TV tab is active.
+    if (tile.hidden) {
+      tile.hidden = false;
+      dialog.addEventListener('close', () => { tile.hidden = true; }, {once: true});
+    }
+    dialog.showModal();
   });
   all('dialog').forEach(dialog => dialog.onclick = event => {
     if (event.target === dialog) dialog.close();
@@ -81,7 +94,8 @@ function roomStatus() {
           return location.reload();
         }
       } catch {
-        /* Retry after a temporary network outage. */ }
+        // Retry after a temporary network outage.
+      }
     }
     if (room.isConnected) setTimeout(poll, 3500);
   };
@@ -100,7 +114,7 @@ function bindBallot() {
     card.setPointerCapture(e.pointerId);
   };
   card.onpointermove = e => {
-    if (origin === null) return;
+    if (origin === null || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const dx = Math.max(-120, Math.min(120, e.clientX - origin));
     card.style.transform = 'translateX(' + dx / 3 + 'px) rotate(' + dx / 25 + 'deg)';
   };

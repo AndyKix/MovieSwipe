@@ -1,8 +1,10 @@
 # MovieSwipe
 
+[![Django checks](https://github.com/AndyKix/MovieSwipe/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/AndyKix/MovieSwipe/actions/workflows/checks.yml)
+
 Выберите фильм или сериал для себя, двоих или компании. Отправьте друзьям ссылку на комнату, оцените одинаковые карточки и сравните результаты. Если всеобщего фаворита нет, режим «Компромисс» поможет выбрать вариант, который устроит большинство.
 
-**[Локальный сайт](http://127.0.0.1:8000/) · [Техническое задание и ER-диаграмма](TZ.md) · [Инструкция для VPS](deploy/README.md)**
+**[Как запустить](#как-запустить) · [Техническое задание и ER-диаграмма](TZ.md) · [История разработки](https://github.com/AndyKix/MovieSwipe/commits/main/) · [Инструкция для VPS](deploy/README.md)**
 
 Публичная версия пока не развёрнута. Для запуска на компьютере достаточно Python 3.12. Участники входят без пароля, личный список и история привязаны к сессии браузера.
 
@@ -15,7 +17,14 @@
 
 ## Как запустить
 
-Для локальной копии откройте каталог с manage.py. При установке из Git используйте `git clone <URL-репозитория> MovieSwipe` и `cd MovieSwipe`. Следующие команды рассчитаны на macOS и Linux.
+Скачайте проект или откройте папку с `manage.py`, если у вас уже есть локальная копия.
+
+```bash
+git clone https://github.com/AndyKix/MovieSwipe.git
+cd MovieSwipe
+```
+
+Создайте окружение и установите зависимости. Команды рассчитаны на macOS и Linux.
 
 ```bash
 python3.12 -m venv .venv

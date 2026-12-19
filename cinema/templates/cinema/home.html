@@ -51,6 +51,9 @@
         {% for item in titles %}{% include "cinema/tile.html" with hide_tv=True %}{% endfor %}
       </div>
       <p class="empty" {% if titles %}hidden{% endif %}>В этой подборке пока нет карточек</p>
+      <a class="text-link catalog-link" href="{% url 'catalog' %}">
+        Весь каталог · {{ total }} <svg aria-hidden="true"><use href="#arrow"/></svg>
+      </a>
     </section>
   </div>
 {% endblock %}

@@ -3,6 +3,16 @@ from django import forms
 from .models import Genre, Media, Room, Vote
 
 
+class CatalogForm(forms.Form):
+    q = forms.CharField(
+        label="Название",
+        max_length=100,
+        required=False,
+        widget=forms.TextInput(attrs={"type": "search", "placeholder": "Поиск по названию"}),
+    )
+    kind = forms.ChoiceField(choices=Media, required=False, widget=forms.HiddenInput)
+
+
 class JoinForm(forms.Form):
     name = forms.CharField(
         max_length=32,

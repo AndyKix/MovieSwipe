@@ -1,0 +1,45 @@
+{% extends "cinema/base.html" %}
+{% block title %}Каталог{% endblock %}
+{% block content %}
+  <section class="wrap catalog">
+    <a class="back" href="{% url 'home' %}"><svg class="flip"><use href="#arrow"/></svg> Выбор режима</a>
+    <div class="catalog-heading">
+      <h1>Каталог</h1>
+      <form method="get" role="search">
+        <label class="sr-only" for="{{ form.q.id_for_label }}">{{ form.q.label }}</label>
+        {{ form.kind }}{{ form.q }}
+        <button class="secondary">Найти</button>
+      </form>
+    </div>
+    {% if form.errors %}
+      <div role="alert">{{ form.q.errors }}{{ form.kind.errors }}</div>
+      <a class="text-link" href="{% url 'catalog' %}">Сбросить фильтры</a>
+    {% else %}
+      <div class="heading">
+        <div class="tabs">
+          <a href="{% url 'catalog' %}{% querystring kind=None page=None %}" {% if not form.kind.value %}aria-current="page"{% endif %}>Все</a>
+          <a href="{% querystring kind='movie' page=None %}" {% if form.kind.value == 'movie' %}aria-current="page"{% endif %}>Фильмы</a>
+          <a href="{% querystring kind='tv' page=None %}" {% if form.kind.value == 'tv' %}aria-current="page"{% endif %}>Сериалы</a>
+        </div>
+        <small><span class="sr-only">Всего в подборке </span>{{ page.paginator.count }}</small>
+      </div>
+      <div class="grid">
+        {% for item in page %}
+          {% include "cinema/tile.html" %}
+        {% empty %}
+          <div class="wide">
+            <p>Совпадений нет. Попробуйте другое название или формат.</p>
+            <a class="text-link" href="{% url 'catalog' %}">Сбросить фильтры</a>
+          </div>
+        {% endfor %}
+      </div>
+      {% if page.has_other_pages %}
+        <nav class="pages" aria-label="Страницы каталога">
+          <div>{% if page.has_previous %}<a class="text-link" href="{% querystring page=page.previous_page_number %}"><svg class="flip"><use href="#arrow"/></svg> Назад</a>{% endif %}</div>
+          <small>{{ page.number }} из {{ page.paginator.num_pages }}</small>
+          <div>{% if page.has_next %}<a class="text-link" href="{% querystring page=page.next_page_number %}">Далее <svg><use href="#arrow"/></svg></a>{% endif %}</div>
+        </nav>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}

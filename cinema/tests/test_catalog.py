@@ -102,3 +102,45 @@ class CatalogTests(TestCase):
         deck = list(candidates(options).order_by("?"))
         self.assertEqual(len(deck), 20)
         self.assertEqual(len(set(deck)), 20)
+
+
+class CatalogPagesTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        Title.objects.bulk_create(
+            Title(
+                media_type=kind,
+                tmdb_id=i,
+                name=f"Кино {i}",
+                backdrop_path="/test.jpg" if i <= 3 else "",
+            )
+            for kind in ("movie", "tv")
+            for i in range(1, 28)
+        )
+
+    def test_preview_keeps_hero_dialogs_and_limits_initial_page(self):
+        response = self.client.get("/")
+        self.assertContains(response, "Весь каталог · 54")
+        self.assertContains(response, 'data-kind="movie"', count=18)
+        self.assertContains(response, 'data-kind="tv"', count=18)
+        self.assertEqual(len(response.context["features"]), 3)
+        for movie in response.context["features"]:
+            self.assertContains(response, f'id="title-{movie.pk}"', count=1)
+
+    def test_pagination_preserves_search_and_media_type(self):
+        params = {"q": "КИНО", "kind": "tv"}
+        first = self.client.get("/catalog/", params)
+        self.assertContains(first, 'data-kind="tv"', count=24)
+        self.assertNotContains(first, 'data-kind="movie"')
+        self.assertContains(first, "kind=tv&amp;page=2")
+        last = self.client.get("/catalog/", {**params, "page": 2})
+        self.assertContains(last, 'data-kind="tv"', count=3)
+        self.assertFalse(set(first.context["page"]) & set(last.context["page"]))
+
+    def test_search_is_literal_and_form_rejects_bad_filters(self):
+        empty = self.client.get("/catalog/", {"q": ".*"})
+        self.assertContains(empty, "Совпадений нет")
+        for params in [{"kind": "wrong"}, {"q": "я" * 101}]:
+            response = self.client.get("/catalog/", params)
+            self.assertTrue(response.context["form"].errors)
+            self.assertNotContains(response, 'class="tile"')

@@ -1,13 +1,15 @@
 from django.conf import settings
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from .forms import JoinForm, LaunchForm, ResultForm, RoomForm, VoteForm
-from .models import Media, Room, Title, Viewer, Vote
+from .forms import CatalogForm, JoinForm, LaunchForm, ResultForm, RoomForm, VoteForm
+from .models import Room, Title, Viewer, Vote
 from .services import rooms, telegram
+from .services.catalog import browse_titles, homepage_catalog
 from .services.matching import MatchEngine
 from .services.recommendations import personal_list, recommendations
 
@@ -23,22 +25,23 @@ def viewer_for(request):
 
 @require_safe
 def home(request):
-    titles = Title.objects.prefetch_related("genres").order_by("id")
     recent = (
         Room.objects.filter(members__viewer_id=request.session.get("viewer"))
         .exclude(state=Room.State.DONE)
         .order_by("-created_at")
         .first()
     )
-    return render(
-        request,
-        "cinema/home.html",
-        {
-            "titles": titles,
-            "recent": recent,
-            "features": titles.exclude(backdrop_path="").filter(media_type=Media.MOVIE)[:3],
-        },
-    )
+    return render(request, "cinema/home.html", {"recent": recent, **homepage_catalog()})
+
+
+@require_safe
+def catalog(request):
+    form = CatalogForm(request.GET)
+    page = None
+    if form.is_valid():
+        titles = browse_titles(**form.cleaned_data)
+        page = Paginator(titles, 24).get_page(request.GET.get("page"))
+    return render(request, "cinema/catalog.html", {"form": form, "page": page})
 
 
 @require_http_methods(["GET", "HEAD", "POST"])

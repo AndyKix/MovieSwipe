@@ -178,15 +178,26 @@ footer {
 .mode:hover .forward, .mode:focus-visible .forward { color: var(--accent) }
 .shelf { margin-top: 40px }
 .tabs { gap: 20px }
-.tabs button {
+.tabs :is(button, a) {
   min-height: 40px;
   font-size: 15px;
   line-height: 20px;
   color: var(--muted);
   border-block: 2px solid transparent;
 }
-.tabs button[aria-pressed=true] { border-bottom-color: var(--accent); color: var(--text) }
-.tabs button:hover { color: var(--text) }
+.tabs button[aria-pressed=true], .tabs a[aria-current=page] { border-bottom-color: var(--accent); color: var(--text) }
+.tabs :is(button, a):hover { color: var(--text) }
+.tabs a { display: inline-flex; align-items: center }
+.catalog-link { margin-top: 16px }
+.catalog { padding-top: 24px }
+.catalog-heading, .catalog form { display: flex; align-items: center; gap: 12px }
+.catalog-heading { justify-content: space-between; margin-block: 16px 24px }
+.catalog-heading h1 { margin: 0 }
+.catalog form { width: min(440px, 100%) }
+.catalog .heading { justify-content: space-between; border-bottom: 1px solid var(--line) }
+.pages { justify-content: center; border-top: 1px solid var(--line); gap: 24px }
+.pages > div { min-width: 76px }
+.pages > div:last-child { text-align: right }
 .strip {
   position: relative;
   grid-auto-flow: column;
@@ -460,9 +471,13 @@ kbd {
   .heading { gap: 8px; justify-content: space-between; margin-bottom: 12px }
   .heading .text-link { font-size: 13px; gap: 4px }
   .shelf { margin-top: 24px }
+  .catalog { padding-top: 16px }
+  .catalog-heading { flex-direction: column; align-items: start; gap: 16px; margin-bottom: 16px }
+  .catalog form { width: 100%; gap: 8px }
+  .pages { gap: 12px }
   .shelf .switch { display: none }
   .tabs { gap: 16px }
-  .tabs button { font-size: 14px }
+  .tabs :is(button, a) { font-size: 14px }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; margin: 12px 0 32px }
   .strip { gap: 12px; grid-auto-columns: 41%; margin-right: -20px; padding-right: 20px }
   .tile b { font-size: 15px; margin-top: 8px }

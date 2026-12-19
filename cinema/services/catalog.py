@@ -143,3 +143,30 @@ def candidates(data):
     if data["minutes"]:
         titles = titles.filter(runtime_min__lte=data["minutes"])
     return titles
+
+
+def homepage_catalog():
+    titles = Title.objects.prefetch_related("genres")
+    movies = titles.filter(media_type=Media.MOVIE)
+    features = list(movies.exclude(backdrop_path="").order_by("pk")[:3])
+    # Each featured title needs a matching details dialog in the shelf.
+    other_movies = movies.exclude(pk__in=[t.pk for t in features]).order_by("-pk")
+    series = titles.filter(media_type=Media.TV).order_by("-pk")
+    limit = 18
+    return {
+        "titles": features
+        + list(other_movies[: limit - len(features)])
+        + list(series[:limit]),
+        "features": features,
+        "total": titles.count(),
+    }
+
+
+def browse_titles(*, q, kind):
+    titles = Title.objects.prefetch_related("genres").order_by("-pk")
+    if kind:
+        titles = titles.filter(media_type=kind)
+    if q:
+        # SQLite LIKE ignores case only for ASCII. Match literal Cyrillic text too.
+        titles = titles.filter(name__iregex=re.escape(q))
+    return titles

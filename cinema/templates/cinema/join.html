@@ -1,8 +1,10 @@
 {% extends "cinema/base.html" %}
 {% block title %}Приглашение{% endblock %}
 {% block content %}
-<section class="narrow"><p class="eyebrow">Приглашение · {{ room.get_media_type_display }}</p>
-{% if open %}<h1>Смотрим вместе?</h1>
-<form method="post" class="panel setup">{% csrf_token %}{{ form.as_div }}<button class="primary">Присоединиться</button></form>
+  <section class="narrow">
+    <p class="eyebrow">Приглашение · {{ room.get_media_type_display }}</p>
+    {% if open %}<h1>Смотрим вместе?</h1>
+      <form method="post"
+            class="panel setup">{% csrf_token %}{{ form.as_div }}<button class="primary">Присоединиться</button></form>
 {% else %}<h1>Вход закрыт</h1><p>Комната заполнена или голосование уже началось.</p><a class="green" href="{% url 'home' %}">Создать свою комнату →</a>{% endif %}</section>
 {% endblock %}

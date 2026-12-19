@@ -1,21 +1,36 @@
 {% extends "cinema/base.html" %}
 {% block title %}{{ mode.label }}{% endblock %}
 {% block content %}
-<section class="narrow">
-<a class="back" href="{% url 'home' %}">← Выбор режима</a>
-<h1>{{ mode.label }}</h1>
-{% if not has_data %}<p>Каталог пока пуст. Загляните позже.</p>{% else %}
-<form method="post" class="panel setup" id="settings">
-{% csrf_token %}{{ form.non_field_errors }}
-{% if form.name %}<label>{{ form.name.label }}{{ form.name }}</label>{{ form.name.errors }}{% endif %}
-<fieldset><legend>Что выбираем?</legend><div class="choices">{{ form.media_type }}</div>{{ form.media_type.errors }}</fieldset>
-<fieldset><legend>Жанры <small>Можно несколько</small></legend><div class="tags select-tags">
-{% for genre in form.genres %}<label data-genre="{{ genre.data.value.instance.media_type }}">{{ genre.tag }}<span>{{ genre.choice_label }}</span></label>{% endfor %}
-</div>{{ form.genres.errors }}</fieldset>
-<div class="pair"><label>Рейтинг от{{ form.rating }}{{ form.rating.errors }}</label>
-<label><span id="duration-label">До, мин</span>{{ form.minutes }}{{ form.minutes.errors }}</label></div>
-<fieldset><legend>Карточек в раунде</legend><div class="choices">{{ form.size }}</div>{{ form.size.errors }}</fieldset>
-<button class="primary">{% if mode == 'solo' %}Начать подбор{% else %}Создать комнату{% endif %} <svg><use href="#arrow"/></svg></button>
-</form>
-{% endif %}</section>
+  <section class="narrow">
+    <a class="back" href="{% url 'home' %}">← Выбор режима</a>
+    <h1>{{ mode.label }}</h1>
+    {% if not has_data %}<p>Каталог пока пуст. Загляните позже.</p>{% else %}
+      <form method="post" class="panel setup" id="settings">
+        {% csrf_token %}{{ form.non_field_errors }}
+        {% if form.name %}<label>{{ form.name.label }}{{ form.name }}</label>{{ form.name.errors }}{% endif %}
+        <fieldset>
+          <legend>Что выбираем?</legend>
+          <div class="choices">{{ form.media_type }}</div>
+          {{ form.media_type.errors }}
+        </fieldset>
+        <fieldset>
+          <legend>Жанры <small>Можно несколько</small></legend>
+          <div class="tags select-tags">
+            {% for genre in form.genres %}<label data-genre="{{ genre.data.value.instance.media_type }}">{{ genre.tag }}<span>{{ genre.choice_label }}</span></label>{% endfor %}
+          </div>
+          {{ form.genres.errors }}
+        </fieldset>
+        <div class="pair">
+          <label>Рейтинг от{{ form.rating }}{{ form.rating.errors }}</label>
+          <label><span id="duration-label">До, мин</span>{{ form.minutes }}{{ form.minutes.errors }}</label>
+        </div>
+        <fieldset>
+          <legend>Карточек в раунде</legend>
+          <div class="choices">{{ form.size }}</div>
+          {{ form.size.errors }}
+        </fieldset>
+        <button class="primary">{% if mode == "solo" %}Начать подбор{% else %}Создать комнату{% endif %} <svg><use href="#arrow" /></svg></button>
+      </form>
+    {% endif %}
+  </section>
 {% endblock %}

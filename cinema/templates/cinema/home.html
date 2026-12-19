@@ -1,24 +1,63 @@
 {% extends "cinema/base.html" %}
 {% block content %}
-<section class="hero">
-{% for movie in features %}<div class="scene" {% if not forloop.first %}hidden{% endif %}>
-<img alt="" src="https://image.tmdb.org/t/p/w1280{{ movie.backdrop_path }}" {% if forloop.first %}fetchpriority="high"{% endif %}>
-<div class="caption"><button class="film-link" data-details="title-{{ movie.id }}">{{ movie.name }} <span>{{ movie.release_date|date:"Y" }}</span></button></div></div>{% endfor %}
-<div class="wrap pitch">
-<h1>Что смотрим<br>сегодня<span>?</span></h1>
-<p>Свайпайте фильмы и сериалы. Находите то, что понравится всем.</p>
-{% if features|length > 1 %}<div class="switch"><button data-scene="-1" aria-label="Предыдущий кадр"><svg class="flip"><use href="#next"/></svg></button><button data-scene="1" aria-label="Следующий кадр"><svg><use href="#next"/></svg></button></div>{% endif %}
-</div></section>
-<div class="wrap landing">
-<div class="heading"><h2>Кто смотрит?</h2>{% if recent %}<a class="green" href="{% url 'room' recent.code %}">Продолжить раунд →</a>{% endif %}</div>
-<div class="modes">
-<a class="mode solo" href="{% url 'setup' 'solo' %}"><span class="people">{% include "cinema/people.html" with count=1 %}</span><div><h3>Для себя</h3><span>Личная подборка</span></div><svg><use href="#arrow"/></svg></a>
-<a class="mode duo" href="{% url 'setup' 'duo' %}"><span class="people">{% include "cinema/people.html" with count=2 %}</span><div><h3>Вдвоём</h3><span>Найдите совпадения</span></div><svg><use href="#arrow"/></svg></a>
-<a class="mode party" href="{% url 'setup' 'party' %}"><span class="people">{% include "cinema/people.html" with count=3 %}</span><div><h3>С компанией</h3><span>Общий выбор друзей</span></div><svg><use href="#arrow"/></svg></a>
-</div>
-<section class="shelf">
-<div class="heading"><h2>В подборке</h2><div class="tabs"><button class="selected" data-filter="movie" aria-pressed="true">Фильмы</button><button data-filter="tv" aria-pressed="false">Сериалы</button></div>
-<div class="switch"><button data-shift="-1" aria-label="Назад"><svg class="flip"><use href="#next"/></svg></button><button data-shift="1" aria-label="Вперёд"><svg><use href="#next"/></svg></button></div></div>
-<div class="strip">{% for item in titles %}{% include "cinema/tile.html" with hide_tv=True %}{% empty %}<p>Каталог пока пуст. Загляните позже.</p>{% endfor %}</div></section>
-</div>
+  <section class="hero">
+    {% for movie in features %}
+      <div class="scene" {% if not forloop.first %}hidden{% endif %}>
+        <img alt=""
+             src="https://image.tmdb.org/t/p/w1280{{ movie.backdrop_path }}"
+             {% if forloop.first %}fetchpriority="high"{% endif %}>
+        <div class="caption"><button class="film-link" data-details="title-{{ movie.id }}">{{ movie.name }} <span>{{ movie.release_date|date:"Y" }}</span></button></div></div>{% endfor %}
+    <div class="wrap pitch">
+      <h1>
+        Что смотрим
+        <br>
+        сегодня<span>?</span>
+      </h1>
+      <p>Свайпайте фильмы и сериалы. Находите то, что понравится всем.</p>
+      {% if features|length > 1 %}
+        <div class="switch">
+          <button data-scene="-1" aria-label="Предыдущий кадр">
+            <svg class="flip">
+              <use href="#next" />
+            </svg>
+          </button><button data-scene="1" aria-label="Следующий кадр">
+            <svg>
+              <use href="#next" />
+            </svg>
+          </button>
+        </div>
+      {% endif %}
+    </div>
+  </section>
+  <div class="wrap landing">
+    <div class="heading"><h2>Кто смотрит?</h2>{% if recent %}<a class="green"
+                                                                href="{% url 'room' recent.code %}">Продолжить раунд →</a>{% endif %}</div>
+    <div class="modes">
+      <a class="mode solo" href="{% url 'setup' 'solo' %}"><span class="people">{% include "cinema/people.html" with count=1 %}</span><div><h3>Для себя</h3><span>Личная подборка</span></div><svg><use href="#arrow" /></svg></a>
+      <a class="mode duo" href="{% url 'setup' 'duo' %}"><span class="people">{% include "cinema/people.html" with count=2 %}</span><div><h3>Вдвоём</h3><span>Найдите совпадения</span></div><svg><use href="#arrow" /></svg></a>
+      <a class="mode party" href="{% url 'setup' 'party' %}"><span class="people">{% include "cinema/people.html" with count=3 %}</span><div><h3>С компанией</h3><span>Общий выбор друзей</span></div><svg><use href="#arrow" /></svg></a>
+    </div>
+    <section class="shelf">
+      <div class="heading">
+        <h2>В подборке</h2>
+        <div class="tabs">
+          <button class="selected"
+                  data-filter="movie"
+                  aria-pressed="true">Фильмы</button><button data-filter="tv"
+                                                             aria-pressed="false">Сериалы</button>
+        </div>
+        <div class="switch">
+          <button data-shift="-1" aria-label="Назад">
+            <svg class="flip">
+              <use href="#next" />
+            </svg>
+          </button><button data-shift="1" aria-label="Вперёд">
+            <svg>
+              <use href="#next" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="strip">{% for item in titles %}{% include "cinema/tile.html" with hide_tv=True %}{% empty %}<p>Каталог пока пуст. Загляните позже.</p>{% endfor %}</div></section>
+  </div>
 {% endblock %}

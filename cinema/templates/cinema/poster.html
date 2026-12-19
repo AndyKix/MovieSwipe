@@ -1,1 +1,4 @@
-<span class="poster">{% if item.poster %}<img loading="lazy" src="{{ item.poster }}" alt="{{ item.name }}" draggable="false">{% else %}<span>{{ item.name }}</span>{% endif %}{% if item.rating != None %}<span class="rating"><svg><use href="#star"/></svg>{{ item.rating|floatformat:1 }}</span>{% endif %}</span>
+<span class="poster">{% if item.poster %}<img loading="lazy"
+                                              src="{{ item.poster }}"
+                                              alt="{{ item.name }}"
+                                              draggable="false">{% else %}<span>{{ item.name }}</span>{% endif %}{% if item.rating != None %}<span class="rating"><svg><use href="#star" /></svg>{{ item.rating|floatformat:1 }}</span>{% endif %}</span>

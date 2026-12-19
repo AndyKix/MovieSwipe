@@ -5,6 +5,7 @@
     <span class="tile-meta">
       {% if item.release_date %}{{ item.release_date|date:"Y" }}{% endif %}
       {% include "cinema/rating.html" %}
+      {% if item.pk in watched_ids %}<svg aria-label="Уже смотрел" role="img"><use href="#seen"/></svg>{% endif %}
     </span>
   </button>
   {% if item.reason %}<small>{{ item.reason }}</small>{% endif %}
@@ -14,7 +15,18 @@
     </form>
     <div class="detail">
       {% include "cinema/poster.html" %}
-      <div>{% include "cinema/info.html" %}</div>
+      <div>
+        {% include "cinema/info.html" %}
+        <form class="watched-action" method="post" action="{% url 'watched' item.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="back" value="{{ request.get_full_path }}">
+          {% if item.pk in watched_ids %}
+            <button class="text-link" name="action" value="remove"><svg aria-hidden="true"><use href="#undo"/></svg>Снять отметку «Уже смотрел»</button>
+          {% else %}
+            <button class="text-link" name="action" value="add"><svg aria-hidden="true"><use href="#seen"/></svg>Уже смотрел</button>
+          {% endif %}
+        </form>
+      </div>
     </div>
   </dialog>
 </article>

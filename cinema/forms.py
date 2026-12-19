@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from .models import Genre, Media, Room, Title, Vote
 
@@ -80,8 +81,24 @@ class RoomForm(JoinForm):
         return data
 
 
-class VoteForm(forms.Form):
+class WatchedForm(forms.Form):
+    action = forms.ChoiceField(choices=[("add", "Уже смотрел"), ("remove", "Снять отметку")])
+    back = forms.CharField(max_length=2048, required=False)
+
+    def clean_back(self):
+        path = self.cleaned_data["back"]
+        if path.startswith("/") and url_has_allowed_host_and_scheme(
+            path, allowed_hosts=set()
+        ):
+            return path
+        return ""
+
+
+class CardForm(forms.Form):
     card = forms.IntegerField(min_value=1, max_value=2**63 - 1)
+
+
+class VoteForm(CardForm):
     value = forms.TypedChoiceField(choices=Vote.Choice, coerce=int)
 
 

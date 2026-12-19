@@ -30,6 +30,9 @@ class CatalogProgress(models.Model):
 
 
 class Viewer(models.Model):
+    watched = models.ManyToManyField(
+        "Title", related_name="watched_by", verbose_name="Уже смотрел", blank=True
+    )
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     created_at = models.DateTimeField("Дата создания", auto_now_add=True)
 
@@ -190,6 +193,7 @@ class Participant(models.Model):
 
 
 class RoomTitle(models.Model):
+    skipped = models.BooleanField("Пропущено без оценки", default=False, editable=False)
     room = models.ForeignKey(
         Room, verbose_name="Комната", related_name="cards", on_delete=models.CASCADE
     )

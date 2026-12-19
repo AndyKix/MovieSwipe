@@ -7,6 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from .forms import (
+    CardForm,
     CatalogForm,
     FormatForm,
     JoinForm,
@@ -15,14 +16,15 @@ from .forms import (
     ResultForm,
     RoomForm,
     VoteForm,
+    WatchedForm,
 )
-from .models import Room, Title, Viewer, Vote
+from .models import Room, Title, Viewer
 from .services import rooms, telegram
 from .services.catalog import browse_titles, homepage_catalog
 from .services.images import find_image
 from .services.invites import invitation
 from .services.matching import MatchEngine
-from .services.recommendations import personal_list, recommendations
+from .services.recommendations import list_sections, recommendations, watched_ids
 from .services.taste import taste_report
 
 
@@ -45,7 +47,15 @@ def home(request):
         .order_by("-created_at")
         .first()
     )
-    return render(request, "cinema/home.html", {"recent": recent, **homepage_catalog()})
+    return render(
+        request,
+        "cinema/home.html",
+        {
+            "recent": recent,
+            "watched_ids": watched_ids(request.session.get("viewer")),
+            **homepage_catalog(),
+        },
+    )
 
 
 @require_safe
@@ -55,7 +65,15 @@ def catalog(request):
     if form.is_valid():
         titles = browse_titles(**form.cleaned_data)
         page = Paginator(titles, 24).get_page(request.GET.get("page"))
-    return render(request, "cinema/catalog.html", {"form": form, "page": page})
+    return render(
+        request,
+        "cinema/catalog.html",
+        {
+            "form": form,
+            "page": page,
+            "watched_ids": watched_ids(request.session.get("viewer")),
+        },
+    )
 
 
 @require_http_methods(["GET", "HEAD", "POST"])
@@ -156,6 +174,7 @@ def action(request, code, operation):
         "start": (None, rooms.start),
         "remove": (RemoveMemberForm, rooms.remove_member),
         "vote": (VoteForm, rooms.vote),
+        "watched": (CardForm, rooms.skip_watched),
         "result": (ResultForm, rooms.change_result),
     }
     if operation not in handlers:
@@ -183,16 +202,31 @@ def taste(request):
     return render(request, "cinema/taste.html", {"kind": kind, **report})
 
 
+@require_POST
+def set_watched(request, pk):
+    form = WatchedForm(request.POST)
+    if not form.is_valid():
+        return HttpResponseBadRequest("Некорректная отметка.")
+    title = get_object_or_404(Title.listed, pk=pk)
+    viewer = viewer_for(request)
+    if form.cleaned_data["action"] == "add":
+        viewer.watched.add(title)
+        messages.success(request, f"«{title.name}» теперь в просмотренных.")
+    else:
+        viewer.watched.remove(title)
+        messages.success(request, f"Сняли отметку с «{title.name}».")
+    return redirect(form.cleaned_data["back"] or "list")
+
+
 @require_safe
 @never_cache
 def watchlist(request):
     viewer = Viewer.objects.filter(pk=request.session.get("viewer")).first()
-    votes = personal_list(viewer) if viewer else {}
     return render(
         request,
         "cinema/list.html",
         {
-            "likes": [t for t, v in votes.items() if v == Vote.Choice.YES],
+            **list_sections(viewer),
             "history": Paginator(
                 Room.objects.filter(
                     members__viewer=viewer, members__removed_at__isnull=True

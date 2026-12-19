@@ -18,6 +18,7 @@ class RoomError(Exception):
 def create(viewer, mode, data):
     queryset = candidates(data)
     if mode == Room.Mode.SOLO:
+        queryset = queryset.exclude(watched_by=viewer)
         seen = Vote.objects.filter(
             participant__viewer=viewer, participant__room__mode=mode
         ).values("room_title__title_id")
@@ -25,6 +26,11 @@ def create(viewer, mode, data):
             queryset = queryset.exclude(pk__in=seen)
     deck = list(queryset.order_by("?")[: data["size"]])
     if not deck:
+        if mode == Room.Mode.SOLO:
+            raise RoomError(
+                "Ничего не нашлось. Измените фильтры или снимите отметку "
+                "«Уже смотрел» в «Моём списке»."
+            )
         raise RoomError(
             "Ничего не нашлось. Уберите один из фильтров или выберите другой жанр."
         )
@@ -121,10 +127,27 @@ def change_result(code, viewer, mode):
 
 
 @transaction.atomic
+def skip_watched(code, viewer, card):
+    room = locked(code)
+    if room.mode != Room.Mode.SOLO or room.owner_id != viewer.pk:
+        raise PermissionDenied
+    item = get_object_or_404(room.cards, pk=card, title__in=Title.listed.all())
+    if item.skipped:
+        return
+    if room.state != Room.State.ACTIVE or item.votes.exists():
+        raise RoomError("Эта карточка уже закрыта.")
+    viewer.watched.add(item.title_id)
+    # This round keeps its progress even if the viewer later clears the mark.
+    item.skipped = True
+    item.save(update_fields=["skipped"])
+    finish_if_complete(room)
+
+
+@transaction.atomic
 def vote(code, viewer, card, value):
     room = locked(code)
     member = get_object_or_404(room.active_members, viewer=viewer)
-    item = get_object_or_404(room.cards, pk=card, title__in=Title.listed.all())
+    item = get_object_or_404(room.cards, pk=card, skipped=False, title__in=Title.listed.all())
     if room.state != Room.State.ACTIVE:
         if member.votes.filter(room_title=item, value=value).exists():
             return
@@ -136,7 +159,7 @@ def vote(code, viewer, card, value):
 
 
 def finish_if_complete(room):
-    total = room.cards.filter(title__in=Title.listed.all()).count()
+    total = room.cards.filter(title__in=Title.listed.all(), skipped=False).count()
     votes = Vote.objects.filter(
         participant__room=room,
         participant__removed_at__isnull=True,
@@ -157,6 +180,10 @@ def progress(room):
             answered=Count("votes", filter=Q(votes__room_title__title__in=Title.listed.all()))
         ).order_by("id")
     )
+    if room.mode == Room.Mode.SOLO and members:
+        members[0].answered += room.cards.filter(
+            skipped=True, title__in=Title.listed.all()
+        ).count()
     names = Counter(m.display_name for m in members)
     for position, person in enumerate(members, 1):
         person.label = person.display_name
@@ -181,7 +208,7 @@ def current_card(room, member, edit):
         .select_related("title")
         .prefetch_related("title__genres")
     )
-    pending = deck.exclude(pk__in=votes.values("room_title_id"))
+    pending = deck.filter(skipped=False).exclude(pk__in=votes.values("room_title_id"))
     card = deck.get(pk=previous.room_title_id) if edit and previous else pending.first()
     return {
         "card": card,

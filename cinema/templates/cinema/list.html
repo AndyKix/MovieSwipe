@@ -5,7 +5,28 @@
     <div class="taste-heading"><h1>Мой список</h1>
       <a class="text-link" href="{% url 'taste' %}"><svg aria-hidden="true"><use href="#taste"/></svg>Мой киновкус</a>
     </div>
+    {% for label, items in sections %}
+      <h2>{{ label }} для вас</h2>
+      <p>Под постером — ваша средняя оценка жанра в процентах.</p>
+      <div class="grid">
+        {% for item in items %}{% include "cinema/tile.html" %}{% endfor %}
+      </div>
+    {% empty %}
+      {% if ready %}
+        <p>Пока нет новых карточек в любимых жанрах.</p>
+      {% else %}
+        <p>Для рекомендаций оцените хотя бы три фильма или три сериала в режиме «Для себя». Выберите «Да» или «Возможно» хотя бы для одного из них.</p>
+      {% endif %}
+    {% endfor %}
     {% include "cinema/likes.html" %}
+    {% if watched %}
+      <details class="watched-list">
+        <summary>Уже смотрел · {{ watched|length }}</summary>
+        <div class="grid">
+          {% for item in watched %}{% include "cinema/tile.html" %}{% endfor %}
+        </div>
+      </details>
+    {% endif %}
     {% if history %}
       <h2>История раундов</h2>
       {% for entry in history %}

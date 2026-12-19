@@ -25,6 +25,13 @@
           <svg><use href="#heart"/></svg>Да<kbd aria-hidden="true">→</kbd>
         </button>
       </form>
+      {% if room.mode == "solo" and not editing %}
+        <form method="post" class="watched-action" action="{% url 'action' room.code 'watched' %}">
+          {% csrf_token %}
+          <input type="hidden" name="card" value="{{ card.pk }}">
+          <button type="submit" class="text-link"><svg aria-hidden="true"><use href="#seen"/></svg>Уже смотрел</button>
+        </form>
+      {% endif %}
     </div>
   </article>
 </div>

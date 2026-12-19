@@ -29,11 +29,12 @@
       </div>
       {% include "cinema/likes.html" %}
       <h2>{% if personal %}По вашим оценкам{% else %}С высоким рейтингом{% endif %}</h2>
+      {% if personal %}<p>Под постером — ваша средняя оценка жанра в процентах.</p>{% endif %}
       <div class="grid">
         {% for item in suggestions %}
           {% include "cinema/tile.html" %}
         {% empty %}
-          <p class="wide">Вы уже оценили все карточки. Попробуйте другой формат.</p>
+          <p class="wide">Новых карточек пока нет. Попробуйте другой формат.</p>
         {% endfor %}
       </div>
       <a class="primary fit" href="{% url 'setup' 'solo' %}">Новый раунд</a>

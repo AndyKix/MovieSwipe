@@ -3,7 +3,7 @@ from statistics import mean
 
 from cinema.models import Vote
 
-from .recommendations import personal_list
+from .recommendations import personal_list, watched_ids
 
 
 def group_score(name, items):
@@ -20,6 +20,7 @@ def taste_report(viewer, kind=None):
     history = personal_list(viewer, kind) if viewer else {}
     if not history:
         return {"total": 0}
+    watched = watched_ids(viewer)
     genres = defaultdict(list)
     decades = defaultdict(list)
     ratings = []
@@ -30,7 +31,7 @@ def taste_report(viewer, kind=None):
         if title.release_date:
             decade = title.release_date.year // 10 * 10
             decades[decade].append((title, value))
-        if value == Vote.Choice.YES:
+        if value == Vote.Choice.YES and title.pk not in watched:
             picks.append(title)
             if title.rating is not None:
                 ratings.append(title.rating)

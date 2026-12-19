@@ -12,6 +12,7 @@ urlpatterns = [
     path("about/", TemplateView.as_view(template_name="cinema/about.html"), name="about"),
     path("catalog/", views.catalog, name="catalog"),
     path("taste/", views.taste, name="taste"),
+    path("watched/<int:pk>/", views.set_watched, name="watched"),
     path("list/", views.watchlist, name="list"),
     path("new/", views.setup, name="create"),
     path("new/<slug:mode>/", views.setup, name="setup"),

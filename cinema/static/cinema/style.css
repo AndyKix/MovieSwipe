@@ -375,6 +375,13 @@ progress::-moz-progress-bar { background: var(--accent) }
 .ballot h2 { font-size: 32px; line-height: 1.15 }
 .reactions, .tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
 .reactions { margin-top: 32px }
+.watched-action { margin-top: 12px }
+.watched-action button { min-height: 44px; padding: 0; background: none; border: 0 }
+.ballot .watched-action { text-align: center }
+.ballot .watched-action button { color: var(--secondary) }
+.ballot .watched-action button:hover, .tile-meta > svg { color: var(--accent) }
+.watched-list { margin-bottom: 32px; border-block: 1px solid var(--line) }
+.watched-list summary { padding: 16px 0; font-weight: 600; cursor: pointer }
 .reactions button, .tally dt {
   display: flex;
   justify-content: center;

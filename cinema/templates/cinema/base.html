@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#111418">
     <title>{% block title %}Что смотрим сегодня?{% endblock %} · MovieSwipe</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'cinema/logo.svg' %}?v=2">
-    <link rel="stylesheet" href="{% static 'cinema/style.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'cinema/style.css' %}?v=4">
     {% if request.resolver_match.url_name == "telegram" or request.session.telegram_user %}
       <script async id="telegram-sdk" src="https://telegram.org/js/telegram-web-app.js?65"></script>
       <script defer src="{% static 'cinema/telegram.js' %}?v=3"></script>

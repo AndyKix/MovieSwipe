@@ -172,6 +172,7 @@ class GenreAdmin(admin.ModelAdmin):
 
 @admin.register(Viewer)
 class ViewerAdmin(admin.ModelAdmin):
+    filter_horizontal = ["watched"]
     list_display = ["id", "created_at"]
     search_fields = ["id"]
 

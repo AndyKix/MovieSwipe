@@ -39,7 +39,10 @@
             <svg aria-hidden="true"><use href="#next"/></svg>
           </summary>
           <div class="breakdown">
-            <p>Из {{ pair.total }} совпали {{ pair.equal }}, отличались на один шаг {{ pair.close }}, на два шага {{ pair.opposite }}.</p>
+            <p>Общих карточек · {{ pair.total }}</p>
+            <div><span>Одинаковые ответы</span><b>{{ pair.equal }}</b></div>
+            <div><span>Разница в один шаг</span><b>{{ pair.close }}</b></div>
+            <div><span>Противоположные ответы</span><b>{{ pair.opposite }}</b></div>
             <small>Оба выбрали «Хочу» · {{ pair.shared_likes }}</small>
           </div>
         </details>

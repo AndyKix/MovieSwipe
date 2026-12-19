@@ -56,6 +56,8 @@ class MemberTests(TestCase):
         result = third.get(self.path).context["results"]
         self.assertEqual([r.percent for r in result], ["100", "100"])
         self.assertEqual(Vote.objects.count(), 5)
+        pairs = third.get(self.path).context["pairs"]
+        self.assertEqual([pair["percent"] for pair in pairs], [100])
         self.client.post(self.remove, {"participant": self.room.members.last().pk})
         self.assertEqual(self.room.active_members.count(), 2)
 
@@ -106,3 +108,23 @@ class MemberTests(TestCase):
         self.assertFalse(page.context["results"])
         self.assertEqual(page.context["pairs"][0]["percent"], 100)
         self.assertEqual(page.context["pairs"][0]["shared_likes"], 0)
+
+    def test_vote_is_bound_to_session_and_removal_requires_csrf(self):
+        self.client.post(self.path + "start/")
+        card = self.room.cards.first()
+        self.client.post(self.path + "vote/", {"card": card.pk, "value": 2})
+        self.guest.post(
+            self.path + "vote/",
+            {"card": card.pk, "value": 0, "participant": self.room.members.first().pk},
+        )
+        self.assertEqual(self.room.members.first().votes.get().value, 2)
+        secure = Client(enforce_csrf_checks=True)
+        secure.cookies = self.client.cookies.copy()
+        self.assertEqual(secure.post(self.remove, self.target).status_code, 403)
+        self.assertEqual(self.room.active_members.count(), 2)
+
+    def test_history_includes_older_rounds(self):
+        for _ in range(10):
+            self.client.post("/new/solo/", self.data)
+        self.assertNotContains(self.client.get("/list/"), self.path)
+        self.assertContains(self.client.get("/list/?page=2"), self.path)

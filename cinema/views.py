@@ -85,6 +85,7 @@ def setup(request, mode):
 
 
 @require_http_methods(["GET", "HEAD", "POST"])
+@never_cache
 def room(request, code):
     current = get_object_or_404(Room, code=code)
     member = current.members.filter(viewer_id=request.session.get("viewer")).first()
@@ -131,6 +132,7 @@ def room(request, code):
 
 
 @require_safe
+@never_cache
 def progress(request, code):
     current = get_object_or_404(
         Room,
@@ -182,6 +184,7 @@ def taste(request):
 
 
 @require_safe
+@never_cache
 def watchlist(request):
     viewer = Viewer.objects.filter(pk=request.session.get("viewer")).first()
     votes = personal_list(viewer) if viewer else {}

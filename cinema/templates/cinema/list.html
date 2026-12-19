@@ -3,8 +3,8 @@
 {% block content %}
   <section class="wrap room">
     <div class="taste-heading"><h1>Мой список</h1>
-        <a class="text-link" href="{% url 'taste' %}"><svg aria-hidden="true"><use href="#taste"/></svg>Мой киновкус</a>
-      </div>
+      <a class="text-link" href="{% url 'taste' %}"><svg aria-hidden="true"><use href="#taste"/></svg>Мой киновкус</a>
+    </div>
     {% include "cinema/likes.html" %}
     {% if history %}
       <h2>История раундов</h2>

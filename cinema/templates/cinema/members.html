@@ -15,7 +15,7 @@
           <summary aria-label="Убрать участника {{ person.label }}">Убрать</summary>
           <form method="post" action="{% url 'action' room.code 'remove' %}">
             {% csrf_token %}
-            <p>Исключить {{ person.label }}? Голоса этого участника не войдут в итог. Вернуться из этой сессии будет нельзя.</p>
+            <p>Исключить участника «{{ person.label }}»? Его оценки не войдут в итог. Вернуться в комнату из этого браузера в текущей сессии не получится.</p>
             {% if members|length == 2 and room.state == 'active' %}
               <p>Вы сможете пригласить другого зрителя. Ваши оценки сохранятся.</p>
             {% endif %}

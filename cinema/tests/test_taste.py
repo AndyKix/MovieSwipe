@@ -69,3 +69,26 @@ class TasteTests(TestCase):
         page = self.client.get("/taste/")
         self.assertEqual(page.context["decades"], [])
         self.assertIsNone(page.context["rating"])
+
+    def test_suggestions_switch_after_three_distinct_votes(self):
+        from cinema.services.recommendations import recommendations
+
+        genre = Genre.objects.get(media_type="movie")
+        for number in range(2, 6):
+            Title.objects.create(
+                name=str(number),
+                media_type="movie",
+                tmdb_id=number,
+                is_listed=True,
+            ).genres.add(genre)
+        path = self.client.post("/new/solo/", {"media_type": "movie", "size": 5}).url
+        viewer = Viewer.objects.get()
+        seen = set()
+        for i in range(3):
+            card = self.client.get(path).context["card"]
+            seen.add(card.title_id)
+            self.client.post(path + "vote/", {"card": card.pk, "value": 2})
+            result = recommendations(viewer, "movie")
+            self.assertEqual(result["personal"], i == 2)
+            self.assertEqual(len(result["suggestions"]), 5 - len(seen))
+            self.assertTrue(all(t.pk not in seen for t in result["suggestions"]))

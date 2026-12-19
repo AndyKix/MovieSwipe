@@ -44,7 +44,7 @@ class TasteTests(TestCase):
         page = self.client.get("/taste/")
         self.assertContains(page, 'value="75"')
         self.assertContains(page, "2010-е")
-        self.assertContains(page, "Можно")
+        self.assertContains(page, "Возможно")
         self.assertEqual(page.context["total"], 2)
         self.assertEqual(page.context["rating"], 8)
         self.assertEqual(page.context["genres"][0]["percent"], 75)

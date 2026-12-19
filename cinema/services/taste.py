@@ -23,14 +23,17 @@ def taste_report(viewer, kind=None):
     genres = defaultdict(list)
     decades = defaultdict(list)
     ratings = []
+    picks = []
     for title, value in history.items():
         for genre in title.genres.all():
             genres[genre.name].append((title, value))
         if title.release_date:
             decade = title.release_date.year // 10 * 10
             decades[decade].append((title, value))
-        if value == Vote.Choice.YES and title.rating is not None:
-            ratings.append(title.rating)
+        if value == Vote.Choice.YES:
+            picks.append(title)
+            if title.rating is not None:
+                ratings.append(title.rating)
 
     reactions = Counter(history.values())
     yes = reactions[Vote.Choice.YES]
@@ -41,8 +44,7 @@ def taste_report(viewer, kind=None):
         "yes": yes,
         "maybe": maybe,
         "no": reactions[Vote.Choice.NO],
-        "yes_end": 100 * yes / total,
-        "maybe_end": 100 * (yes + maybe) / total,
+        "picks": picks[:4],
         "rating": mean(ratings) if ratings else None,
         "rated": len(ratings),
         "genres": sorted(

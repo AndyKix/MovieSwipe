@@ -156,9 +156,9 @@ class RoomTitle(models.Model):
 
 class Vote(models.Model):
     class Choice(models.IntegerChoices):
-        NO = 0, "Не хочу"
-        MAYBE = 1, "Можно"
-        YES = 2, "Хочу"
+        NO = 0, "Нет"
+        MAYBE = 1, "Возможно"
+        YES = 2, "Да"
 
     participant = models.ForeignKey(
         Participant, related_name="votes", on_delete=models.CASCADE

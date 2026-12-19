@@ -8,10 +8,14 @@
     </summary>
     <div class="breakdown">
       {% for title, reaction in row.items %}
-        <div><span>{{ title.name }} <small>{{ title.release_date|date:"Y" }}</small></span><b>{{ reaction }}</b></div>
+        <div>
+          {% include "cinema/poster.html" with item=title %}
+          <span>{{ title.name }} <small>{{ title.release_date|date:"Y" }}</small></span>
+          <b>{{ reaction }}</b>
+        </div>
       {% endfor %}
     </div>
   </details>
 {% empty %}
-  <p>В каталоге пока нет этих данных для выбранных карточек.</p>
+  <p>Для этих карточек пока нет данных</p>
 {% endfor %}

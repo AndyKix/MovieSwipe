@@ -48,7 +48,7 @@ def recommendations(viewer, kind):
             if not scores[best]:
                 continue
             title.reason = (
-                f"{best.name} · «Хочу» {weights[best].count(2)} из {len(weights[best])}"
+                f"{best.name} · «Да» {weights[best].count(2)} из {len(weights[best])}"
             )
             ranked.append((mean(scores[g] for g in known), title))
     ranked.sort(key=lambda pair: pair[0], reverse=True)

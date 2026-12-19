@@ -17,19 +17,19 @@
         <small>{% if result.title.release_date %}{{ result.title.release_date|date:"Y" }} · {% endif %}{{ result.title.duration }}</small>
       </div>
       <dl class="tally">
-        <div><dt><svg><use href="#cross"/></svg>Не хочу</dt><dd>{{ result.no }}</dd></div>
-        <div><dt><svg><use href="#maybe"/></svg>Можно</dt><dd>{{ result.maybe }}</dd></div>
-        <div><dt><svg><use href="#heart"/></svg>Хочу</dt><dd>{{ result.yes }}</dd></div>
+        <div><dt><svg><use href="#cross"/></svg>Нет</dt><dd>{{ result.no }}</dd></div>
+        <div><dt><svg><use href="#maybe"/></svg>Возможно</dt><dd>{{ result.maybe }}</dd></div>
+        <div><dt><svg><use href="#heart"/></svg>Да</dt><dd>{{ result.yes }}</dd></div>
       </dl>
       <b class="score">{{ result.percent }}%<span>совпадения</span></b>
     </article>
   {% empty %}
-    <p>{% if room.result_mode == "all" %}Единогласного выбора нет. Попробуйте режим «Компромисс».{% else %}Никто не выбрал «Хочу». Попробуйте другие жанры в новом раунде.{% endif %}</p>
+    <p>{% if room.result_mode == "all" %}Единогласного выбора нет. Попробуйте режим «Компромисс».{% else %}Никто не ответил «Да». Попробуйте другие жанры в новом раунде.{% endif %}</p>
   {% endfor %}
   {% if pairs %}
     <section class="compatibility">
       <h2>Совместимость вкусов</h2>
-      <p>Сравниваем все общие ответы, включая «Не хочу». Близкие ответы дают половину балла.</p>
+      <p>Сравниваем все общие ответы, включая «Нет». Близкие ответы дают половину балла.</p>
       {% for pair in pairs %}
         <details class="bar-row">
           <summary>
@@ -43,7 +43,7 @@
             <div><span>Одинаковые ответы</span><b>{{ pair.equal }}</b></div>
             <div><span>Разница в один шаг</span><b>{{ pair.close }}</b></div>
             <div><span>Противоположные ответы</span><b>{{ pair.opposite }}</b></div>
-            <small>Оба выбрали «Хочу» · {{ pair.shared_likes }}</small>
+            <small>Оба ответили «Да» · {{ pair.shared_likes }}</small>
           </div>
         </details>
       {% endfor %}

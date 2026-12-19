@@ -16,13 +16,13 @@
         {% csrf_token %}
         <input type="hidden" name="card" value="{{ card.pk }}">
         <button name="value" value="0" aria-keyshortcuts="ArrowLeft">
-          <svg><use href="#cross"/></svg>Не хочу<kbd aria-hidden="true">←</kbd>
+          <svg><use href="#cross"/></svg>Нет<kbd aria-hidden="true">←</kbd>
         </button>
         <button name="value" value="1" aria-keyshortcuts="ArrowDown">
-          <svg><use href="#maybe"/></svg>Можно<kbd aria-hidden="true">↓</kbd>
+          <svg><use href="#maybe"/></svg>Возможно<kbd aria-hidden="true">↓</kbd>
         </button>
         <button name="value" value="2" aria-keyshortcuts="ArrowRight">
-          <svg><use href="#heart"/></svg>Хочу<kbd aria-hidden="true">→</kbd>
+          <svg><use href="#heart"/></svg>Да<kbd aria-hidden="true">→</kbd>
         </button>
       </form>
     </div>

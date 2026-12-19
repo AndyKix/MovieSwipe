@@ -8,6 +8,7 @@
   <title>{% block title %}Что смотрим сегодня?{% endblock %} · MovieSwipe</title>
   <link rel="icon" href="{% static 'cinema/logo.svg' %}">
   <link rel="stylesheet" href="{% static 'cinema/style.css' %}">
+  {% block scripts %}{% endblock %}
   <script defer src="{% static 'cinema/app.js' %}"></script>
 </head>
 <body>

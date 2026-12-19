@@ -59,3 +59,12 @@ class VoteForm(forms.Form):
 
 class ResultForm(forms.Form):
     mode = forms.ChoiceField(choices=Room.Result)
+
+
+class LaunchForm(forms.Form):
+    init_data = forms.CharField(max_length=8192, widget=forms.HiddenInput)
+
+    def clean_init_data(self):
+        from .services.telegram import verify_launch
+
+        return verify_launch(self.cleaned_data["init_data"])

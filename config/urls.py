@@ -5,6 +5,7 @@ from django.views.generic import TemplateView
 from cinema import views
 
 urlpatterns = [
+    path("telegram/", views.telegram_launch, name="telegram"),
     path("admin/", admin.site.urls),
     path("", views.home, name="home"),
     path("about/", TemplateView.as_view(template_name="cinema/about.html"), name="about"),

@@ -9,6 +9,7 @@
 <p>Карточек в подборке — {{ total }}. {% if owner %}Отправьте ссылку тем, с кем будете смотреть.{% else %}Дождитесь, пока организатор начнёт раунд.{% endif %}</p>
 <div class="panel setup">
 <div class="copy"><input aria-label="Ссылка на комнату" type="text" readonly value="{{ invite }}"><button class="secondary" data-copy><svg><use href="#copy"/></svg><span>Скопировать</span></button></div>
+{% if telegram_link %}<div class="copy"><input aria-label="Приглашение для Telegram" readonly value="{{ telegram_link }}"><button class="secondary" data-copy><svg><use href="#copy"/></svg><span>Telegram</span></button></div>{% endif %}
 <div><h3>В комнате · {{ members|length }}</h3>
 {% for person in members %}<div class="member">{{ person.display_name }} {% if person == member %}<small>Вы</small>{% endif %}{% if person.viewer_id == room.owner_id %}<span>Организатор</span>{% endif %}</div>{% endfor %}</div>
 {% if owner %}<form method="post" action="{% url 'action' room.code 'start' %}">{% csrf_token %}<button class="primary" {% if not can_start %}disabled{% endif %}>{% if can_start %}Начать голосование{% else %}Ждём второго участника…{% endif %}</button></form>{% endif %}

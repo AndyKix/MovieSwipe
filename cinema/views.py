@@ -1,12 +1,13 @@
+from django.conf import settings
 from django.contrib import messages
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .forms import JoinForm, ResultForm, RoomForm, VoteForm
+from .forms import JoinForm, LaunchForm, ResultForm, RoomForm, VoteForm
 from .models import Media, Room, Title, Viewer, Vote
-from .services import rooms
+from .services import rooms, telegram
 from .services.matching import MatchEngine
 from .services.recommendations import personal_list, recommendations
 
@@ -44,7 +45,11 @@ def home(request):
 def setup(request, mode):
     if mode not in Room.Mode.values:
         raise Http404
-    form = RoomForm(request.POST if request.method == "POST" else None, mode=mode)
+    form = RoomForm(
+        request.POST if request.method == "POST" else None,
+        mode=mode,
+        initial={"name": request.session.get("display_name", "")},
+    )
     if form.is_valid():
         try:
             created = rooms.create(viewer_for(request), mode, form.cleaned_data)
@@ -64,7 +69,10 @@ def room(request, code):
     current = get_object_or_404(Room, code=code)
     member = current.members.filter(viewer_id=request.session.get("viewer")).first()
     if not member:
-        form = JoinForm(request.POST if request.method == "POST" else None)
+        form = JoinForm(
+            request.POST if request.method == "POST" else None,
+            initial={"name": request.session.get("display_name", "")},
+        )
         if form.is_valid():
             try:
                 rooms.join(code, viewer_for(request), form.cleaned_data["name"])
@@ -85,6 +93,10 @@ def room(request, code):
     }
     if current.state == Room.State.LOBBY:
         context["invite"] = request.build_absolute_uri(reverse("room", args=[code]))
+        if telegram.enabled():
+            context["telegram_link"] = (
+                f"https://t.me/{settings.TELEGRAM_BOT_NAME}?startapp={code}"
+            )
     elif current.state == Room.State.ACTIVE:
         context.update(rooms.current_card(current, member, request.GET.get("edit") == "1"))
     elif current.mode == Room.Mode.SOLO:
@@ -139,3 +151,17 @@ def watchlist(request):
             else [],
         },
     )
+
+
+@require_http_methods(["GET", "POST"])
+def telegram_launch(request):
+    if not telegram.enabled():
+        raise Http404
+    form = LaunchForm(request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        name, code = form.cleaned_data["init_data"]
+        request.session["display_name"] = name
+        if code:
+            return redirect("room", code=code)
+        return redirect("home")
+    return render(request, "cinema/telegram.html", {"form": form})

@@ -52,9 +52,9 @@ function landing() {
 }
 
 function roomStatus() {
-    const copy = find('[data-copy]');
-    if (copy) copy.onclick = async () => {
-        const input = find('.copy input');
+    for (const copy of all('[data-copy]')) {
+    copy.onclick = async () => {
+        const input = copy.previousElementSibling;
         try {
             await navigator.clipboard.writeText(input.value);
             copy.querySelector('span').textContent = 'Скопировано';
@@ -63,6 +63,7 @@ function roomStatus() {
             copy.querySelector('span').textContent = 'Скопируйте ссылку';
         }
     };
+    }
     const room = find('[data-poll]');
     if (!room) return;
     const poll = async () => {

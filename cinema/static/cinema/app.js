@@ -130,7 +130,7 @@ function bindBallot() {
   const vote = value => form.requestSubmit(form.querySelector('button[value="' + value + '"]'));
   let origin = null;
   card.onpointerdown = e => {
-    if (e.target.closest('button') || !e.isPrimary) return;
+    if (e.target.closest('button, summary') || !e.isPrimary) return;
     origin = e.clientX;
     card.setPointerCapture(e.pointerId);
   };

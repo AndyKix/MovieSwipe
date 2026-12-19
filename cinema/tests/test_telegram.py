@@ -49,6 +49,19 @@ class LaunchTests(TestCase):
         self.assertNotIn("viewer", self.client.session)
         self.assertEqual(self.client.session["telegram_user"], 456)
 
+    def test_mini_navigation_is_scoped_to_telegram_session(self):
+        for url in [reverse("home"), reverse("catalog")]:
+            page = self.client.get(url)
+            self.assertNotContains(page, "cinema/mini.css")
+            self.assertNotContains(page, 'id="screen-mode"')
+        self.client.post(reverse("telegram"), {"init_data": self.payload(code="")})
+        for url in [reverse("home"), reverse("catalog"), reverse("list")]:
+            page = self.client.get(url)
+            self.assertContains(page, '<body class="mini">')
+            self.assertContains(page, "cinema/mini.css")
+            self.assertContains(page, 'id="screen-mode" hidden')
+            self.assertContains(page, 'aria-current="page"')
+
     def test_scoped_frame_policy_and_csrf(self):
         client = Client(enforce_csrf_checks=True)
         path = reverse("telegram")

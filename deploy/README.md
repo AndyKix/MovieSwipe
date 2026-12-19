@@ -30,7 +30,7 @@ python manage.py createsuperuser
 
 ## Домен MovieSwipe
 
-На действующем VPS оба имени `movieswipe.fun` и `www.movieswipe.fun` указывают на один IPv4. Отдельный виртуальный хост Nginx перенаправляет HTTP и www на HTTPS без www. Корень открывает `/movieswipe/`. В Django значение `APP_PREFIX=/movieswipe` сохраняется, в `ALLOWED_HOSTS` перечислены основной домен и прежний IP. Прокси передаёт в Django имя соответствующего хоста, чтобы ссылки в приглашениях и QR-кодах совпадали с адресом комнаты.
+На действующем VPS оба имени `movieswipe.fun` и `www.movieswipe.fun` указывают на один IPv4. Отдельный виртуальный хост Nginx перенаправляет HTTP и www на HTTPS без www. Для главной действует [отдельное правило](nginx-home.conf). Включите его внутри HTTPS-блока домена вместо прежнего редиректа с корня. Остальные пути остаются под `/movieswipe/`. В Django значение `APP_PREFIX=/movieswipe` сохраняется, в `ALLOWED_HOSTS` перечислены основной домен и прежний IP. Прокси передаёт в Django имя соответствующего хоста, чтобы ссылки в приглашениях и QR-кодах совпадали с адресом комнаты.
 
 Сертификат для двух имён выпускается через Certbot с подтверждением по HTTP. Путь `/.well-known/acme-challenge/` на обоих именах обслуживается из общего каталога проверки. Таймер `movieswipe-cert.timer` ежедневно запускает проверку продления. Состояние можно проверить командами `systemctl list-timers movieswipe-cert.timer` и `journalctl -u movieswipe-cert.service`. После обновления проверьте HTTPS, статику, вход в админку и маршрут `/movieswipe/telegram/` на новом домене.
 

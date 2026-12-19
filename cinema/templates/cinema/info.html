@@ -7,4 +7,11 @@
 <div class="genres">
   {% for genre in item.genres.all %}{{ genre.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
 </div>
-<p class="synopsis">{{ item.overview|default:"Описание пока недоступно" }}</p>
+{% if compact and item.overview %}
+  <details class="plot">
+    <summary>О сюжете</summary>
+    <p class="synopsis">{{ item.overview }}</p>
+  </details>
+{% else %}
+  <p class="synopsis">{{ item.overview|default:"Описание пока недоступно" }}</p>
+{% endif %}

@@ -135,7 +135,9 @@ def seed_catalog():
 def candidates(data):
     titles = Title.objects.filter(media_type=data["media_type"])
     if data["genres"]:
-        titles = titles.filter(genres__in=data["genres"]).distinct()
+        # DISTINCT and random ordering together can repeat a multi-genre title.
+        matching = titles.filter(genres__in=data["genres"]).values("pk")
+        titles = titles.filter(pk__in=matching)
     if data["rating"] is not None:
         titles = titles.filter(rating__gte=data["rating"])
     if data["minutes"]:

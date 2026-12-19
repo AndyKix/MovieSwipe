@@ -88,3 +88,17 @@ class CatalogTests(TestCase):
     def test_no_key(self):
         with self.assertRaises(CommandError):
             call_command("sync_titles")
+
+    def test_multiple_matching_genres_do_not_repeat_cards(self):
+        from cinema.services.catalog import candidates
+
+        seed_catalog()
+        options = dict(
+            media_type="movie",
+            genres=list(Genre.objects.filter(media_type="movie")),
+            minutes=None,
+            rating=None,
+        )
+        deck = list(candidates(options).order_by("?"))
+        self.assertEqual(len(deck), 20)
+        self.assertEqual(len(set(deck)), 20)

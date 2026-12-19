@@ -31,18 +31,26 @@ class CatalogProgress(models.Model):
 
 class Viewer(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    created_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField("Дата создания", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "зритель"
+        verbose_name_plural = "зрители"
 
     def __str__(self):
         return str(self.pk)
 
 
 class Genre(models.Model):
-    media_type = models.CharField(max_length=5, choices=Media)
-    tmdb_id = models.PositiveIntegerField()
-    name = models.CharField(max_length=100)
+    media_type = models.CharField("Формат", max_length=5, choices=Media)
+    tmdb_id = models.PositiveIntegerField(
+        "ID в TMDB",
+    )
+    name = models.CharField("Название", max_length=100)
 
     class Meta:
+        verbose_name = "жанр"
+        verbose_name_plural = "жанры"
         constraints = [
             models.UniqueConstraint(
                 fields=["media_type", "tmdb_id"], name="genre_external_id"
@@ -63,23 +71,29 @@ class Title(models.Model):
     objects = models.Manager()
     listed = ListedTitles()
     is_listed = models.BooleanField(default=False, verbose_name="В каталоге")
-    vote_count = models.PositiveIntegerField(default=0)
-    original_language = models.CharField(max_length=2, blank=True)
-    countries = models.JSONField(default=list, blank=True)
-    media_type = models.CharField(max_length=5, choices=Media)
-    tmdb_id = models.PositiveIntegerField()
-    name = models.CharField(max_length=300)
-    overview = models.TextField(blank=True)
-    poster_path = models.CharField(max_length=200, blank=True)
-    backdrop_path = models.CharField(max_length=200, blank=True)
-    release_date = models.DateField(null=True, blank=True)
-    runtime_min = models.PositiveSmallIntegerField(null=True, blank=True)
-    rating = models.FloatField(null=True, blank=True)
-    genres = models.ManyToManyField(Genre, related_name="titles", blank=True)
-    updated_at = models.DateTimeField(auto_now=True)
-    demo = models.BooleanField(default=False)
+    vote_count = models.PositiveIntegerField("Оценок в TMDB", default=0)
+    original_language = models.CharField("Язык оригинала", max_length=2, blank=True)
+    countries = models.JSONField("Страны производства", default=list, blank=True)
+    media_type = models.CharField("Формат", max_length=5, choices=Media)
+    tmdb_id = models.PositiveIntegerField(
+        "ID в TMDB",
+    )
+    name = models.CharField("Название", max_length=300)
+    overview = models.TextField("Описание", blank=True)
+    poster_path = models.CharField("Путь к постеру", max_length=200, blank=True)
+    backdrop_path = models.CharField("Путь к фону", max_length=200, blank=True)
+    release_date = models.DateField("Дата премьеры", null=True, blank=True)
+    runtime_min = models.PositiveSmallIntegerField("Длительность, мин", null=True, blank=True)
+    rating = models.FloatField("Рейтинг TMDB", null=True, blank=True)
+    genres = models.ManyToManyField(
+        Genre, verbose_name="Жанры", related_name="titles", blank=True
+    )
+    updated_at = models.DateTimeField("Дата обновления", auto_now=True)
+    demo = models.BooleanField("Демоверсия", default=False)
 
     class Meta:
+        verbose_name = "фильм или сериал"
+        verbose_name_plural = "фильмы и сериалы"
         constraints = [
             models.UniqueConstraint(
                 fields=["media_type", "tmdb_id"], name="title_external_id"
@@ -122,30 +136,46 @@ class Room(models.Model):
         BEST = "best", "Компромисс"
         ALL = "all", "Единогласно"
 
-    code = models.CharField(max_length=20, unique=True, default=invite_code, editable=False)
-    owner = models.ForeignKey(Viewer, on_delete=models.CASCADE)
-    mode = models.CharField(max_length=8, choices=Mode)
-    state = models.CharField(max_length=8, choices=State, default=State.LOBBY)
-    media_type = models.CharField(max_length=5, choices=Media)
-    filters = models.JSONField(default=dict)
-    result_mode = models.CharField(max_length=8, choices=Result, default=Result.BEST)
-    created_at = models.DateTimeField(auto_now_add=True)
+    code = models.CharField(
+        "Код комнаты", max_length=20, unique=True, default=invite_code, editable=False
+    )
+    owner = models.ForeignKey(Viewer, verbose_name="Организатор", on_delete=models.CASCADE)
+    mode = models.CharField("Режим", max_length=8, choices=Mode)
+    state = models.CharField("Этап", max_length=8, choices=State, default=State.LOBBY)
+    media_type = models.CharField("Формат", max_length=5, choices=Media)
+    filters = models.JSONField("Фильтры", default=dict)
+    result_mode = models.CharField(
+        "Правило выбора", max_length=8, choices=Result, default=Result.BEST
+    )
+    created_at = models.DateTimeField("Дата создания", auto_now_add=True)
 
     @property
     def active_members(self):
         return self.members.filter(removed_at__isnull=True)
+
+    class Meta:
+        verbose_name = "комната"
+        verbose_name_plural = "комнаты"
 
     def __str__(self):
         return self.code
 
 
 class Participant(models.Model):
-    room = models.ForeignKey(Room, related_name="members", on_delete=models.CASCADE)
-    viewer = models.ForeignKey(Viewer, related_name="memberships", on_delete=models.CASCADE)
-    display_name = models.CharField(max_length=32)
-    removed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    room = models.ForeignKey(
+        Room, verbose_name="Комната", related_name="members", on_delete=models.CASCADE
+    )
+    viewer = models.ForeignKey(
+        Viewer, verbose_name="Зритель", related_name="memberships", on_delete=models.CASCADE
+    )
+    display_name = models.CharField("Имя", max_length=32)
+    removed_at = models.DateTimeField(
+        "Дата исключения", null=True, blank=True, editable=False
+    )
 
     class Meta:
+        verbose_name = "участник"
+        verbose_name_plural = "участники"
         constraints = [
             models.UniqueConstraint(fields=["room", "viewer"], name="single_participation")
         ]
@@ -155,12 +185,20 @@ class Participant(models.Model):
 
 
 class RoomTitle(models.Model):
-    room = models.ForeignKey(Room, related_name="cards", on_delete=models.CASCADE)
-    title = models.ForeignKey(Title, related_name="cards", on_delete=models.PROTECT)
-    position = models.PositiveSmallIntegerField()
-    rating_snapshot = models.FloatField(null=True, blank=True)
+    room = models.ForeignKey(
+        Room, verbose_name="Комната", related_name="cards", on_delete=models.CASCADE
+    )
+    title = models.ForeignKey(
+        Title, verbose_name="Фильм или сериал", related_name="cards", on_delete=models.PROTECT
+    )
+    position = models.PositiveSmallIntegerField(
+        "Позиция",
+    )
+    rating_snapshot = models.FloatField("Рейтинг на старте", null=True, blank=True)
 
     class Meta:
+        verbose_name = "карточка раунда"
+        verbose_name_plural = "карточки раунда"
         ordering = ["position"]
         constraints = [
             models.UniqueConstraint(fields=["room", "title"], name="unique_card"),
@@ -168,7 +206,7 @@ class RoomTitle(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.room_id} · {self.title}"
+        return f"{self.room.code} · {self.title}"
 
 
 class Vote(models.Model):
@@ -178,14 +216,24 @@ class Vote(models.Model):
         YES = 2, "Да"
 
     participant = models.ForeignKey(
-        Participant, related_name="votes", on_delete=models.CASCADE
+        Participant, verbose_name="Участник", related_name="votes", on_delete=models.CASCADE
     )
-    room_title = models.ForeignKey(RoomTitle, related_name="votes", on_delete=models.CASCADE)
-    value = models.PositiveSmallIntegerField(choices=Choice)
-    updated_at = models.DateTimeField(auto_now=True)
+    room_title = models.ForeignKey(
+        RoomTitle,
+        verbose_name="Карточка раунда",
+        related_name="votes",
+        on_delete=models.CASCADE,
+    )
+    value = models.PositiveSmallIntegerField("Ответ", choices=Choice)
+    updated_at = models.DateTimeField("Дата обновления", auto_now=True)
 
     class Meta:
+        verbose_name = "голос"
+        verbose_name_plural = "голоса"
         constraints = [
             models.UniqueConstraint(fields=["participant", "room_title"], name="one_vote"),
             models.CheckConstraint(condition=Q(value__in=[0, 1, 2]), name="valid_reaction"),
         ]
+
+    def __str__(self):
+        return f"{self.participant} · {self.room_title.title} · {self.get_value_display()}"

@@ -1,0 +1,24 @@
+{% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }} · {% endif %}{{ title }} · {{ site_title }}{% endblock %}
+{% block responsive %}
+  {{ block.super }}
+  <link rel="icon" href="{% static 'cinema/logo.svg' %}?v=2" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'cinema/admin.css' %}?v=1">
+{% endblock %}
+{% block branding %}
+  <div id="site-name">
+    <a href="{% url 'admin:index' %}"><img width="36" height="36" src="{% static 'cinema/logo.svg' %}?v=2" alt="">{{ site_header }}</a>
+    <span>Управление</span>
+  </div>
+  {% if not has_permission %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+{% block welcome-msg %}<strong>{{ user.get_username }}</strong>{% endblock %}
+{% block userlinks %}
+  {% if site_url %}<a href="{{ site_url }}">На сайт</a>{% endif %}
+  {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Сменить пароль</a>{% endif %}
+  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+    {% csrf_token %}<button type="submit">Выйти</button>
+  </form>
+  {% include "admin/color_theme_toggle.html" %}
+{% endblock %}

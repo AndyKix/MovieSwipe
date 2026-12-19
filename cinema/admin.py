@@ -1,12 +1,17 @@
 from django.contrib import admin
-from django.urls import reverse_lazy
+from django.utils.html import format_html
 
-from .models import CatalogProgress, Genre, Participant, Room, RoomTitle, Title, Viewer, Vote
-
-admin.site.site_header = "MovieSwipe"
-admin.site.site_title = "MovieSwipe"
-admin.site.index_title = "Управление сервисом"
-admin.site.site_url = reverse_lazy("home")
+from .models import (
+    CatalogProgress,
+    Genre,
+    Media,
+    Participant,
+    Room,
+    RoomTitle,
+    Title,
+    Viewer,
+    Vote,
+)
 
 
 @admin.register(CatalogProgress)
@@ -24,10 +29,76 @@ class CatalogProgressAdmin(admin.ModelAdmin):
 
 @admin.register(Title)
 class TitleAdmin(admin.ModelAdmin):
-    list_display = ["name", "media_type", "rating", "vote_count", "is_listed", "demo"]
+    list_display = ["summary", "rating", "vote_count", "is_listed", "demo"]
+    list_display_links = ["summary"]
+    list_per_page = 30
+    ordering = ["-pk"]
+    search_help_text = "Поиск по названию или ID в TMDB"
+    fieldsets = (
+        (
+            "Карточка",
+            {
+                "description": "Импорт из TMDB может заменить ручные правки. Публикацию определяют правила отбора.",
+                "fields": (
+                    "name",
+                    "media_type",
+                    "tmdb_id",
+                    "overview",
+                    "release_date",
+                    "runtime_min",
+                    "genres",
+                ),
+            },
+        ),
+        (
+            "Данные TMDB",
+            {
+                "fields": (
+                    "rating",
+                    "vote_count",
+                    "original_language",
+                    "countries",
+                    "is_listed",
+                    "demo",
+                    "updated_at",
+                )
+            },
+        ),
+        ("Изображения", {"fields": ("cover", "poster_path", "backdrop_path")}),
+    )
+
+    @admin.display(description="Постер")
+    def cover(self, obj):
+        if not obj or not obj.poster:
+            return "—"
+        return format_html(
+            '<img class="ms-cover" loading="lazy" src="{}" width="32" height="48" alt="{}">',
+            obj.poster,
+            obj.name,
+        )
+
+    @admin.display(description="Название", ordering="name")
+    def summary(self, obj):
+        kind = "Фильм" if obj.media_type == Media.MOVIE else "Сериал"
+        year = f" · {obj.release_date.year}" if obj.release_date else ""
+        return format_html(
+            '<span class="ms-title">{}<span>{}<small>{}{}</small></span></span>',
+            self.cover(obj) if obj.poster else "",
+            obj.name,
+            kind,
+            year,
+        )
+
     search_fields = ["name", "=tmdb_id"]
     list_filter = ["is_listed", "media_type", "demo"]
-    readonly_fields = ["is_listed", "countries", "original_language", "vote_count"]
+    readonly_fields = [
+        "cover",
+        "updated_at",
+        "is_listed",
+        "countries",
+        "original_language",
+        "vote_count",
+    ]
     filter_horizontal = ["genres"]
 
 
@@ -70,7 +141,7 @@ class CardInline(admin.TabularInline):
         return False
 
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related("title")
+        return super().get_queryset(request).select_related("title", "room")
 
 
 @admin.register(Room)
@@ -78,7 +149,8 @@ class RoomAdmin(admin.ModelAdmin):
     list_display = ["code", "mode", "media_type", "state", "created_at"]
     search_fields = ["code", "members__display_name"]
     inlines = [MemberInline, CardInline]
-    readonly_fields = ["created_at"]
+    readonly_fields = ["code", "created_at"]
+    search_help_text = "Поиск по коду комнаты или имени участника"
     raw_id_fields = ["owner"]
     list_filter = ["state", "mode"]
 
@@ -107,7 +179,8 @@ class VoteAdmin(admin.ModelAdmin):
         "room_title__title__name",
         "participant__room__code",
     ]
-    list_select_related = ["participant", "room_title__title"]
+    list_select_related = ["participant", "room_title__title", "room_title__room"]
+    search_help_text = "Поиск по имени, названию фильма или коду комнаты"
     list_filter = [
         "value",
         "participant__room__mode",

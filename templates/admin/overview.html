@@ -1,0 +1,92 @@
+{% extends "admin/base_site.html" %}
+{% load log %}
+{% block bodyclass %}ms-overview{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block content %}
+  <nav class="ms-sections" id="sections" aria-label="Разделы админки">
+    {% for app in app_list %}
+      <h2><a href="{{ app.app_url }}">{{ app.name }}</a></h2>
+      {% for model in app.models %}
+        <div class="ms-nav-item">
+          {% if model.admin_url %}
+            <a href="{{ model.admin_url }}">{{ model.name }}<small>{{ model.hint }}</small></a>
+          {% else %}<span>{{ model.name }}</span>{% endif %}
+          {% if model.add_url %}
+            <a href="{{ model.add_url }}" class="ms-add" aria-label="Добавить в раздел «{{ model.name }}»" title="Добавить">+</a>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% empty %}<p>Нет доступных разделов</p>{% endfor %}
+  </nav>
+  <div class="ms-main">
+    <div class="ms-heading">
+      <h1>{{ title }}</h1>
+      <a class="ms-jump" href="#sections">Все разделы ↓</a>
+      {% if totals %}
+        <form action="{% url 'admin:cinema_title_changelist' %}" method="get" role="search">
+          <input type="search" name="q" placeholder="Название или ID в TMDB" aria-label="Название или ID в TMDB">
+          <button type="submit">Найти</button>
+        </form>
+      {% endif %}
+    </div>
+    {% if totals or room_count != None or vote_count != None %}
+      <div class="ms-stats">
+        {% if totals %}
+          <a href="{% url 'admin:cinema_title_changelist' %}?is_listed__exact=1&amp;media_type__exact=movie">Фильмы<strong>{{ totals.movies }}</strong></a>
+          <a href="{% url 'admin:cinema_title_changelist' %}?is_listed__exact=1&amp;media_type__exact=tv">Сериалы<strong>{{ totals.series }}</strong></a>
+        {% endif %}
+        {% if room_count != None %}<a href="{% url 'admin:cinema_room_changelist' %}">Комнаты<strong>{{ room_count }}</strong></a>{% endif %}
+        {% if vote_count != None %}<a href="{% url 'admin:cinema_vote_changelist' %}">Голоса<strong>{{ vote_count }}</strong></a>{% endif %}
+      </div>
+    {% endif %}
+    {% if totals %}
+      <section>
+        <div class="ms-heading">
+          <h2>Недавно добавлены</h2>
+          <a href="{% url 'admin:cinema_title_changelist' %}">Весь каталог →</a>
+        </div>
+        <div class="ms-shelf">
+          {% for item in recent_titles %}
+            <a href="{% url 'admin:cinema_title_change' item.pk %}" title="{{ item.name }}">
+              {% if item.poster %}<img src="{{ item.poster }}" alt="" width="160" height="240">{% else %}<span class="ms-empty">Нет постера</span>{% endif %}
+              <span>{{ item.name }}</span>
+              <small>{{ item.release_date|date:"Y" }}{% if item.rating != None %} · {{ item.rating|floatformat:1 }} TMDB{% endif %}</small>
+            </a>
+          {% empty %}<p>В каталоге пока нет фильмов и сериалов</p>{% endfor %}
+        </div>
+      </section>
+    {% endif %}
+    <div class="ms-bottom">
+      {% if imports != None %}
+        <section>
+          <h2><a href="{% url 'admin:cinema_catalogprogress_changelist' %}">Импорт из TMDB →</a></h2>
+          {% if imports %}
+            <table>
+              <thead><tr><th>Формат</th><th>Обновлено</th><th>След. страница</th></tr></thead>
+              <tbody>
+                {% for record in imports %}
+                  <tr><th>{{ record }}</th><td>{{ record.completed_on|date:"d.m.Y" }}</td><td>{{ record.next_page }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}<p>Пока нет завершённых обходов по расписанию.</p>{% endif %}
+        </section>
+      {% endif %}
+      <section>
+        <h2>Мои изменения</h2>
+        {% get_admin_log 5 as entries for_user user %}
+        {% for entry in entries %}
+          <div class="ms-action">
+            <time>{{ entry.action_time|date:"d.m · H:i" }}</time>
+            {% if entry.is_deletion %}Удалено · {{ entry.object_repr }}
+            {% else %}
+              <a href="{{ entry.get_admin_url }}">{% if entry.is_addition %}Добавлено{% else %}Изменено{% endif %} · {{ entry.object_repr }}</a>
+            {% endif %}
+          </div>
+        {% empty %}<p>Здесь появятся записи, которые вы добавите, измените или удалите в админке.</p>{% endfor %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

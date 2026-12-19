@@ -409,6 +409,7 @@ kbd {
 .ranking .fit { margin-inline: auto }
 
 /* Help */
+.inline-link { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
 .about h2 { margin: 32px 0 8px; font-size: 20px }
 .about p { line-height: 1.6; margin-bottom: 16px }
 #credits { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 14px }

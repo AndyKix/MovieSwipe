@@ -1,0 +1,10 @@
+[Unit]
+Description=Update the MovieSwipe catalog daily
+
+[Timer]
+OnCalendar=*-*-* 02:15:00 UTC
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

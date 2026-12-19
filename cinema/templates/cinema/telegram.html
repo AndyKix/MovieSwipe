@@ -6,9 +6,9 @@
     {% if form.errors %}
       <div role="alert">{{ form.init_data.errors }}</div>
     {% else %}
-      <p id="launch-status">Откройте приложение в Telegram или продолжите в браузере.</p>
+      <p id="launch-status" role="status">Проверяем вход через Telegram…</p>
       <form method="post" id="launch" action="{% url 'telegram' %}">{% csrf_token %}{{ form.init_data }}</form>
     {% endif %}
-    <a class="primary fit" href="{% url 'home' %}">Открыть в браузере</a>
+    <a class="primary fit" href="{% url 'home' %}">Перейти на сайт</a>
   </section>
 {% endblock %}

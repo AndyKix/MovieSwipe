@@ -96,3 +96,11 @@ class LaunchTests(TestCase):
     @override_settings(TELEGRAM_BOT_TOKEN="")
     def test_disabled_without_secret(self):
         self.assertEqual(self.client.get(reverse("telegram")).status_code, 404)
+
+    def test_android_can_load_page_without_waiting_for_sdk(self):
+        page = self.client.get(reverse("telegram"))
+        self.assertContains(page, 'async id="telegram-sdk"')
+        self.assertContains(page, 'id="launch-status"')
+        self.assertContains(page, 'name="init_data"')
+        self.assertContains(page, 'name="csrfmiddlewaretoken"')
+        self.assertContains(page, 'href="/"')

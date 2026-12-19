@@ -48,7 +48,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.getenv("DATABASE_PATH", BASE_DIR / "db.sqlite3"),
+        "NAME": os.getenv("DATABASE_PATH") or BASE_DIR / "db.sqlite3",
         "OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 8},
     }
 }
@@ -65,7 +65,7 @@ LANGUAGE_CODE = "ru"
 TIME_ZONE = "UTC"
 USE_TZ = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-FORCE_SCRIPT_NAME = os.getenv("SCRIPT_NAME", "").rstrip("/") or None
+FORCE_SCRIPT_NAME = os.getenv("APP_PREFIX", "").rstrip("/") or None
 STATIC_URL = (FORCE_SCRIPT_NAME or "") + "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 SESSION_COOKIE_NAME = "movieswipe_session"

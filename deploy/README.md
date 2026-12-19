@@ -28,6 +28,14 @@ python manage.py createsuperuser
 
 Проверьте главную, админку, префикс статики, копирование ссылки и завершение голосования с другого устройства. Проверьте основной сайт и бота после изменений. При ошибке верните исходный блок Nginx и остановите только movieswipe. При обновлении запускайте проверки, миграции, сборку статики и перезапуск приложения. Предусмотрите регулярную очистку устаревших сессий через `python manage.py clearsessions`.
 
+## Telegram Mini App
+
+В [BotFather](https://t.me/BotFather) включите [Main Mini App](https://core.telegram.org/bots/webapps#launching-the-main-mini-app). Укажите внешний HTTPS-адрес маршрута Django `telegram` с завершающим слешем. Для сайта под префиксом путь будет `/movieswipe/telegram/`. Кнопку чата можно настроить через [setChatMenuButton](https://core.telegram.org/bots/api#setchatmenubutton), указав ссылку `https://t.me/USERNAME?startapp` своего бота.
+
+Храните имя без @ в `TELEGRAM_BOT_NAME` и токен в `TELEGRAM_BOT_TOKEN`. На VPS эти переменные вынесены в отдельный файл `/etc/movieswipe-telegram.env` с владельцем root и правами 0600. Только веб-служба получает этот файл через параметр `EnvironmentFile=-/etc/movieswipe-telegram.env` в разделе `[Service]` дополнения systemd. После изменения конфигурации выполните `sudo systemctl daemon-reload` и `sudo systemctl restart movieswipe.service`. При отсутствии переменных веб-сайт доступен, маршрут запуска возвращает 404.
+
+Соберите статику, включая `cinema/telegram.js`. Прокси должен передавать политику Content-Security-Policy из Django без второго заголовка, запрещающего загрузку Telegram. Отдельная политика для Mini App разрешает скрипт Telegram и встраивание в Telegram Web. Обычная версия и админка сохраняют запрет на встраивание. Проверяйте запуск и ссылку на комнату внутри Telegram. В обычном браузере на странице запуска есть переход к веб-версии.
+
 ## Ежедневное обновление каталога
 
 Для импорта нужны рабочий TMDB_TOKEN в /etc/movieswipe.env, миграции и те же пути к базе и приложению, что у веб-службы. Команды запускаются из корня репозитория на сервере.

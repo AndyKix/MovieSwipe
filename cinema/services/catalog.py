@@ -5,7 +5,7 @@ from pathlib import Path
 
 from django.db import transaction
 
-from cinema.models import Genre, Media, Room, Title
+from cinema.models import Genre, Media, Room, RoomTitle, Title
 
 from .images import image_path
 from .quality import EXCLUDED_GENRES, MIN_RATING, approved_fields
@@ -52,7 +52,7 @@ def refresh_title(client, kind, key, names):
             )
             return store_title(kind, key, fields, genres)
 
-    Title.listed.filter(media_type=kind, tmdb_id=key).update(is_listed=False)
+    Title.objects.filter(media_type=kind, tmdb_id=key).update(is_listed=False)
     return "skipped"
 
 
@@ -67,7 +67,7 @@ def reconcile_rooms():
 
     # A removed card may have been the last one waiting for votes.
     affected = Room.objects.exclude(state=Room.State.DONE).filter(
-        cards__title__is_listed=False
+        cards__in=RoomTitle.objects.exclude(title__in=Title.listed.all())
     )
     for room in affected.distinct():
         finish_if_complete(room)

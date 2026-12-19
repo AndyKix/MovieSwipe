@@ -1,8 +1,11 @@
 from django.contrib import admin
+from django.contrib.admin.actions import delete_selected
+from django.db import transaction
 from django.utils.html import format_html
 
 from .models import (
     CatalogProgress,
+    DailyTraffic,
     Genre,
     Media,
     Participant,
@@ -12,6 +15,7 @@ from .models import (
     Viewer,
     Vote,
 )
+from .services.catalog import reconcile_rooms
 
 
 @admin.register(CatalogProgress)
@@ -27,9 +31,18 @@ class CatalogProgressAdmin(admin.ModelAdmin):
         return False
 
 
+def delete_unblocked(modeladmin, request, queryset):
+    if queryset.filter(blocked=True).exists():
+        modeladmin.message_user(
+            request, "Сначала снимите блокировку с выбранных карточек.", level="error"
+        )
+        return
+    return delete_selected(modeladmin, request, queryset)
+
+
 @admin.register(Title)
 class TitleAdmin(admin.ModelAdmin):
-    list_display = ["summary", "rating", "vote_count", "is_listed", "demo"]
+    list_display = ["summary", "rating", "vote_count", "published", "blocked"]
     list_display_links = ["summary"]
     list_per_page = 30
     ordering = ["-pk"]
@@ -40,6 +53,7 @@ class TitleAdmin(admin.ModelAdmin):
             {
                 "description": "Импорт из TMDB может заменить ручные правки. Публикацию определяют правила отбора.",
                 "fields": (
+                    "blocked",
                     "name",
                     "media_type",
                     "tmdb_id",
@@ -90,7 +104,55 @@ class TitleAdmin(admin.ModelAdmin):
         )
 
     search_fields = ["name", "=tmdb_id"]
-    list_filter = ["is_listed", "media_type", "demo"]
+    list_filter = ["blocked", "is_listed", "media_type", "demo"]
+    actions = ["block", "unblock"]
+
+    @admin.display(description="В каталоге", boolean=True)
+    def published(self, obj):
+        return obj.is_listed and not obj.blocked
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return [*fields, "media_type", "tmdb_id"] if obj else fields
+
+    @transaction.atomic
+    def set_blocked(self, request, queryset, blocked):
+        changed = queryset.exclude(blocked=blocked)
+        for obj in changed:
+            self.log_change(
+                request, obj, "В чёрном списке" if blocked else "Блокировка снята"
+            )
+        count = changed.update(blocked=blocked)
+        if blocked:
+            reconcile_rooms()
+        self.message_user(request, f"Изменено карточек — {count}")
+
+    @admin.action(description="Добавить в чёрный список", permissions=["change"])
+    def block(self, request, queryset):
+        self.set_blocked(request, queryset, True)
+
+    @admin.action(description="Убрать из чёрного списка", permissions=["change"])
+    def unblock(self, request, queryset):
+        self.set_blocked(request, queryset, False)
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if obj.blocked:
+            reconcile_rooms()
+
+    def has_delete_permission(self, request, obj=None):
+        return not (obj and obj.blocked) and super().has_delete_permission(request, obj)
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        if "delete_selected" in actions:
+            actions["delete_selected"] = (
+                delete_unblocked,
+                "delete_selected",
+                "Удалить выбранные карточки",
+            )
+        return actions
+
     readonly_fields = [
         "cover",
         "updated_at",
@@ -191,4 +253,20 @@ class VoteAdmin(admin.ModelAdmin):
         return False
 
     def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(DailyTraffic)
+class TrafficAdmin(admin.ModelAdmin):
+    list_display = ["day", "web_sessions", "telegram_sessions", "web_views", "telegram_views"]
+    search_fields = ["day"]
+    date_hierarchy = "day"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
         return False

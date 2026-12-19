@@ -1,0 +1,19 @@
+<nav class="ms-sections" aria-label="Разделы админки">
+  <details class="ms-menu-toggle"><summary>Разделы управления</summary></details>
+  <div class="ms-links">
+    <a class="ms-home" href="{% url 'admin:index' %}"{% if request.resolver_match.url_name == "index" %} aria-current="page"{% endif %}>Обзор</a>
+    {% for app in available_apps %}
+      <h2><a href="{{ app.app_url }}">{{ app.name }}</a></h2>
+      {% for model in app.models %}
+        <div class="ms-nav-item">
+          {% if model.admin_url %}
+            <a href="{{ model.admin_url }}"{% if model.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>{{ model.name }}<small>{{ model.hint }}</small></a>
+          {% else %}<span>{{ model.name }}</span>{% endif %}
+          {% if model.add_url %}
+            <a href="{{ model.add_url }}" class="ms-add" aria-label="Добавить в раздел «{{ model.name }}»" title="Добавить">+</a>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% empty %}<p>Нет доступных разделов</p>{% endfor %}
+  </div>
+</nav>

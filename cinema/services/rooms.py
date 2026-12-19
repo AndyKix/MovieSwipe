@@ -6,7 +6,7 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from cinema.models import Room, RoomTitle, Vote
+from cinema.models import Room, RoomTitle, Title, Vote
 
 from .catalog import candidates
 
@@ -124,7 +124,7 @@ def change_result(code, viewer, mode):
 def vote(code, viewer, card, value):
     room = locked(code)
     member = get_object_or_404(room.active_members, viewer=viewer)
-    item = get_object_or_404(room.cards, pk=card, title__is_listed=True)
+    item = get_object_or_404(room.cards, pk=card, title__in=Title.listed.all())
     if room.state != Room.State.ACTIVE:
         if member.votes.filter(room_title=item, value=value).exists():
             return
@@ -136,11 +136,11 @@ def vote(code, viewer, card, value):
 
 
 def finish_if_complete(room):
-    total = room.cards.filter(title__is_listed=True).count()
+    total = room.cards.filter(title__in=Title.listed.all()).count()
     votes = Vote.objects.filter(
         participant__room=room,
         participant__removed_at__isnull=True,
-        room_title__title__is_listed=True,
+        room_title__title__in=Title.listed.all(),
     )
     if not total or (
         room.state == Room.State.ACTIVE
@@ -151,10 +151,10 @@ def finish_if_complete(room):
 
 
 def progress(room):
-    total = room.cards.filter(title__is_listed=True).count()
+    total = room.cards.filter(title__in=Title.listed.all()).count()
     members = list(
         room.active_members.annotate(
-            answered=Count("votes", filter=Q(votes__room_title__title__is_listed=True))
+            answered=Count("votes", filter=Q(votes__room_title__title__in=Title.listed.all()))
         ).order_by("id")
     )
     names = Counter(m.display_name for m in members)
@@ -174,10 +174,10 @@ def progress(room):
 
 
 def current_card(room, member, edit):
-    votes = member.votes.filter(room_title__title__is_listed=True)
+    votes = member.votes.filter(room_title__title__in=Title.listed.all())
     previous = votes.order_by("-updated_at").first()
     deck = (
-        room.cards.filter(title__is_listed=True)
+        room.cards.filter(title__in=Title.listed.all())
         .select_related("title")
         .prefetch_related("title__genres")
     )

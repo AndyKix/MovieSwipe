@@ -30,6 +30,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "cinema.middleware.record_traffic",
 ]
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [
@@ -82,3 +83,5 @@ if not DEBUG:
 
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_BOT_NAME = os.getenv("TELEGRAM_BOT_NAME", "").lstrip("@")
+
+REFRESH_DIR = Path(DATABASES["default"]["NAME"]).parent / "catalog-refresh"

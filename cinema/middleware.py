@@ -36,3 +36,32 @@ def mini_app_headers(get_response):
         return response
 
     return middleware
+
+
+def record_traffic(get_response):
+    from django.db import OperationalError
+
+    from .services.metrics import record_page
+
+    pages = {"home", "about", "catalog", "taste", "list", "create", "setup", "room"}
+
+    def middleware(request):
+        response = get_response(request)
+        match = request.resolver_match
+        if (
+            request.method == "GET"
+            and response.status_code == 200
+            and match
+            and not match.namespace
+            and match.url_name in pages
+            and response.get("Content-Type", "").startswith("text/html")
+            and request.headers.get("Sec-Purpose") != "prefetch"
+        ):
+            try:
+                record_page(request.session)
+            except OperationalError:
+                # A busy analytics table must not interrupt a vote.
+                pass
+        return response
+
+    return middleware

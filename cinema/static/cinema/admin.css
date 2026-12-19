@@ -121,7 +121,7 @@ div.breadcrumbs {padding: 12px 32px; font-size: 14px}
 #content #changelist #toolbar form #searchbar, .ms-heading input[type="search"] {border: 1px solid var(--ms-line)}
 .ms-cover {display: block; border-radius: 4px; object-fit: cover}
 .field-cover .readonly .ms-cover {width: 120px; height: auto; border-radius: 8px}
-#result_list tbody tr:not(.selected):hover, #nav-sidebar tr:hover {background: var(--ms-input)}
+#result_list tbody tr:not(.selected):hover {background: var(--ms-input)}
 #result_list tbody tr.selected {background: var(--ms-select)}
 #content .object-tools a {border-radius: 8px; padding-block: 8px}
 #content .object-tools a.addlink {background-image: none; padding-inline: 16px}
@@ -137,13 +137,6 @@ div.breadcrumbs {padding: 12px 32px; font-size: 14px}
 #changelist-filter h2, #changelist-filter summary {padding: 12px 16px}
 #changelist-filter li.selected {border-left-color: var(--ms-mint)}
 #changelist-filter li.selected a {color: var(--ms-mint)}
-#nav-sidebar {background: var(--ms-panel); flex-basis: 248px}
-#nav-sidebar .module {margin-bottom: 12px}
-#nav-sidebar th, #nav-sidebar td {padding: 12px 8px; font-weight: 400}
-#nav-sidebar .current-model th a {color: var(--ms-mint)}
-#nav-sidebar .addlink {font-size: 0; display: block; width: 16px; height: 16px; padding: 0}
-#nav-sidebar td {width: 28px}
-#nav-filter {padding: 8px; margin: 12px; width: calc(100% - 24px); border-radius: 8px}
 #content .form-row {padding: 16px}
 #content .module.aligned > h2 {border-radius: 12px 12px 0 0}
 #content .module .description {color: var(--ms-muted); padding: 16px; line-height: 1.5}
@@ -165,11 +158,31 @@ body.login #content .submit-row {padding: 0}
 body.login #content .submit-row input {width: 100%; height: 44px}
 
 /* Overview */
-.ms-overview #content {display: grid; grid-template-columns: 264px minmax(0, 1fr); gap: 36px; padding-block: 0}
+.ms-overview #content {padding-block: 0}
 .ms-overview #content > br {display: none}
-.ms-sections {border-right: 1px solid var(--ms-line); padding: 24px 20px 24px 0}
+.ms-sections {border-right: 1px solid var(--ms-line); padding: 24px 20px 24px 32px}
+.ms-menu-toggle {display:none}
+.ms-links .ms-home {display:block; font-size: 16px; font-weight:500; margin-bottom: 20px}
+.ms-links [aria-current="page"] {color: var(--ms-mint)}
+.ms-nav-item:has([aria-current]) {box-shadow: -2px 0 var(--ms-mint); padding-left: 12px; margin-left: -12px}
+#container .main > .content {min-width:0}
+@media(min-width:901px){
+    #container:has(.ms-sections) {
+        display:grid; height:auto; min-height:100vh;
+        grid-template-columns: 296px minmax(0,1fr);
+        grid-template-rows:auto auto 1fr auto;
+    }
+    #container:has(.ms-sections) > .main {display:contents}
+    #container:has(.ms-sections) > #header {grid-area:1/1/2/-1}
+    #container:has(.ms-sections) > nav {grid-area:2/2/3/3}
+    .ms-sections {grid-area:2/1/4/2}
+    .ms-sections + main {grid-area:3/2/4/3}
+    #container:has(.ms-sections) > #footer {grid-area:4/1/5/-1}
+    .ms-sections + main #content {margin-left:0}
+}
+
 .ms-sections h2 {margin: 0 0 8px; font-size: 13px}
-.ms-sections h2:not(:first-child) {margin-top: 20px; border-top: 1px solid var(--ms-line); padding-top: 20px}
+.ms-sections h2:not(:first-of-type) {margin-top: 20px; border-top: 1px solid var(--ms-line); padding-top: 20px}
 .ms-sections h2 a, .ms-main small, .ms-nav-item small, .ms-main p, .ms-action time {color: var(--ms-muted)}
 .ms-nav-item {display: flex; align-items: center; gap: 4px; padding: 8px 0}
 .ms-nav-item a:first-child, .ms-nav-item > span {flex: 1; font-size: 15px; font-weight: 500}
@@ -185,7 +198,7 @@ body.login #content .submit-row input {width: 100%; height: 44px}
 .ms-heading input[type="search"] {width: 240px; padding-inline: 12px; background: var(--ms-panel)}
 .ms-heading button {background: var(--ms-action); color: var(--ms-action-ink); padding: 0 20px; border: 0; cursor: pointer; font-weight: 500}
 .ms-heading a, .ms-bottom h2 a:hover {color: var(--ms-mint)}
-.ms-jump {display: none}
+
 .ms-stats {display: flex; margin-top: 24px; padding-block: 20px; border-block: 1px solid var(--ms-line)}
 .ms-stats a {flex: 1; color: var(--ms-muted); padding-inline: 24px; font-size: 15px}
 .ms-stats a:first-child {padding-left: 0}
@@ -212,17 +225,23 @@ body.login #content .submit-row input {width: 100%; height: 44px}
 .ms-action {display: flex; gap: 12px; align-items: baseline; overflow-wrap: anywhere}
 .ms-action time {white-space: nowrap; font-size: 12px}
 @media (max-width: 1100px) {
-    .ms-overview #content {grid-template-columns: 232px minmax(0,1fr); gap: 24px; padding-inline: 20px}
+    #container:has(.ms-sections) {grid-template-columns: 252px minmax(0,1fr)}
+    .ms-sections {padding-inline: 20px 12px}
+    .ms-sections + main #content {padding-inline: 20px}
     .ms-shelf {gap: 12px}
     .ms-stats a {padding-inline: 16px}
 }
 @media (max-width: 900px) {
     #header {padding: 12px 20px; gap: 12px; flex-flow: column nowrap}
     #content, div.breadcrumbs {padding-inline: 16px}
-    .ms-overview #content {display: flex; flex-direction: column-reverse; gap: 0; padding: 0 16px}
-    .ms-sections {border: 0; padding: 0 0 24px}
+    #container > .main:has(.ms-sections) {display:block}
+    .ms-overview #content {padding: 0 16px}
+    .ms-sections {padding: 0 16px; border: 0; border-bottom: 1px solid var(--ms-line)}
+    .ms-menu-toggle {display:block}
+    .ms-menu-toggle summary {font-size:15px; padding-block: 12px; cursor:pointer}
+    .ms-menu-toggle:not([open]) + .ms-links {display:none}
+    .ms-links {padding:12px 0}
     .ms-main {padding-block: 20px}
-    .ms-jump {display: block; margin-left: auto}
     .ms-nav-item a.ms-add {height: 40px; line-height: 40px; width: 40px}
 }
 @media (max-width: 767px) {
@@ -264,4 +283,47 @@ body.login #content .submit-row input {width: 100%; height: 44px}
     #changelist .actions select {max-width: 100%}
     #content .results {max-width: 100%}
     #changelist-filter {align-self: stretch}
+}
+
+/* Сводка за две недели и список фильмов */
+.ms-catalog-links {display:flex; gap:16px; flex-wrap:wrap}
+.ms-catalog-links a:first-child {color:var(--ms-muted)}
+.ms-catalog-links a:hover {color:var(--ms-mint)}
+.ms-insights {display:grid; grid-template-columns: minmax(0,1.35fr) minmax(280px,1fr); gap:20px; margin-top:32px}
+.ms-insights section {min-width:0; border-top:1px solid var(--ms-line); padding-top:20px}
+.ms-insights h2 {margin:0 0 4px}
+.ms-insights p, .ms-main .ms-refresh p {font-size:13px; line-height:20px; margin:4px 0 12px}
+.ms-favorite {display:flex; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--ms-line)}
+.ms-favorite small {font-size:14px; min-width:12px}
+.ms-favorite img {border-radius:4px; object-fit:cover}
+.ms-favorite strong {font-weight:500; margin-left:auto; color:var(--ms-mint); font-size:18px}
+.ms-chart {--telegram:#82b8eb}
+.ms-bars {display:flex; position:relative; margin: 36px 0 12px}
+.ms-day {flex:1; text-align:center; min-width:0}
+.ms-stack {display:flex; flex-direction:column; justify-content:end; height:112px; padding-inline:16%; border-bottom:1px solid var(--ms-line)}
+.ms-stack > * {flex:none}
+.ms-stack span, .ms-day small {color:var(--ms-muted); font-size:12px; padding-block:4px}
+.ms-day small {display:block}
+.ms-stack i, .ms-tg {background:var(--telegram)}
+.ms-stack b, .ms-web {background:var(--ms-action)}
+.ms-day:is(:hover,:focus-visible) .ms-tooltip {display:block}
+.ms-tooltip {display:none; position:absolute; top:-32px; right:0; color:var(--ms-ink); background:var(--ms-input); padding:4px 8px; border-radius:4px; font-size:13px}
+.ms-day:focus-visible {outline:1px solid var(--ms-mint)}
+.ms-chart table {width:100%; margin-bottom:12px}
+.ms-chart th,.ms-chart td {font-weight:400; padding:8px 0; text-align:right; font-size:14px}
+.ms-chart th:first-child {text-align:left}
+.ms-chart thead th {color:var(--ms-muted); background:none; text-transform:none; font-size:13px}
+.ms-chart th i {display:inline-block; width:8px; height:8px; margin-right:8px; border-radius:2px}
+.ms-refresh button {font:inherit; font-weight:500; background:var(--ms-action); color:var(--ms-action-ink); padding:12px 16px; border:0; border-radius:8px; cursor:pointer}
+.ms-refresh button:disabled {background:var(--ms-input); color:var(--ms-muted); cursor:wait}
+.ms-main .ms-refresh [role=status] {color:var(--ms-ink)}
+@media(max-width:1100px){
+    .ms-insights {grid-template-columns:minmax(0,1fr)}
+    .ms-heading {flex-wrap:wrap}
+}
+@media(max-width:600px){
+    .ms-catalog-links {gap:12px; font-size:13px}
+    .ms-chart th,.ms-chart td {font-size:13px}
+    .ms-day small, .ms-stack span {font-size:11px}
+    .ms-insights {margin-top:24px}
 }

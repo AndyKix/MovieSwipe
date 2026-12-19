@@ -1,0 +1,45 @@
+{% load l10n %}
+{% if traffic or favorites != None %}
+<div class="ms-insights">
+  {% if traffic %}
+    <section class="ms-chart">
+      <h2><a href="{% url 'admin:cinema_dailytraffic_changelist' %}">Посещаемость →</a></h2>
+      <p>Сессии по дням за 14 дней · UTC</p>
+      <div class="ms-bars" aria-label="Сессии сайта и Telegram за день">
+        {% for d in traffic.days %}
+          <div class="ms-day" tabindex="0" aria-label="{{ d.day|date:'d.m' }}{% if d.measured %}, сайт {{ d.web }}, Telegram {{ d.telegram }}{% else %}, нет данных{% endif %}">
+            <div class="ms-stack">
+              <span>{% if d.measured %}{{ d.total }}{% else %}–{% endif %}</span>
+              <i style="height:{{ d.telegram_height|unlocalize }}%"></i>
+              <b style="height:{{ d.web_height|unlocalize }}%"></b>
+            </div>
+            <small>{{ d.day|date:"d" }}</small>
+            <div class="ms-tooltip">{{ d.day|date:"d.m" }}{% if d.measured %} · Сайт {{ d.web }} · Telegram {{ d.telegram }}{% else %} · Нет данных{% endif %}</div>
+          </div>
+        {% endfor %}
+      </div>
+      <table>
+        <thead><tr><th>Источник</th><th>Сессии</th><th>Просмотры</th></tr></thead>
+        <tbody>
+          <tr><th><i class="ms-web"></i>Сайт</th><td>{{ traffic.web }}</td><td>{{ traffic.web_views }}</td></tr>
+          <tr><th><i class="ms-tg"></i>Telegram</th><td>{{ traffic.telegram }}</td><td>{{ traffic.telegram_views }}</td></tr>
+        </tbody>
+      </table>
+      <p>Одна сессия учитывается один раз в день для каждого источника.</p>
+    </section>
+  {% endif %}
+  {% if favorites != None %}
+    <section>
+      <h2>Фильмы по лайкам</h2>
+      <p>Сколько зрителей ответили «Да» за всё время</p>
+      {% for film in favorites %}
+        <a class="ms-favorite" href="{% url 'admin:cinema_title_change' film.pk %}">
+          <small>{{ forloop.counter }}</small>
+          {% if film.poster %}<img width="32" height="48" src="{{ film.poster }}" alt="">{% endif %}
+          <span>{{ film.name }}</span><strong>{{ film.likes }}</strong>
+        </a>
+      {% empty %}<p>Пока нет фильмов с положительными оценками.</p>{% endfor %}
+    </section>
+  {% endif %}
+</div>
+{% endif %}

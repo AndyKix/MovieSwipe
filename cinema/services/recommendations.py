@@ -10,7 +10,7 @@ def personal_list(viewer, kind=None):
     votes = Vote.objects.filter(
         participant__viewer=viewer,
         participant__room__mode=Room.Mode.SOLO,
-        room_title__title__is_listed=True,
+        room_title__title__in=Title.listed.all(),
     )
     if kind:
         votes = votes.filter(room_title__title__media_type=kind)

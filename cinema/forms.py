@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Genre, Media, Room, Vote
+from .models import Genre, Media, Room, Title, Vote
 
 
 class FormatForm(forms.Form):
@@ -63,7 +63,7 @@ class RoomForm(JoinForm):
             self.fields["mode"].initial = mode
             self.fields["mode"].required = False
         self.fields["genres"].queryset = Genre.objects.filter(
-            titles__is_listed=True
+            titles__in=Title.listed.all()
         ).distinct()
 
     def clean_mode(self):

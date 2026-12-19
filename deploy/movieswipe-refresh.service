@@ -1,0 +1,22 @@
+[Unit]
+Description=Process a manual MovieSwipe catalog update
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=movieswipe
+Group=movieswipe
+WorkingDirectory=/srv/movieswipe/app
+EnvironmentFile=/etc/movieswipe.env
+ExecStart=/usr/bin/flock -w 1800 /var/lib/movieswipe/sync.lock /srv/movieswipe/venv/bin/python -u manage.py run_refresh
+TimeoutStartSec=60min
+Nice=10
+MemoryMax=180M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+StateDirectory=movieswipe
+StateDirectoryMode=0700
+UMask=0077

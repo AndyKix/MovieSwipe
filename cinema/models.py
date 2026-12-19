@@ -64,13 +64,18 @@ class Genre(models.Model):
 
 class ListedTitles(models.Manager):
     def get_queryset(self):
-        return super().get_queryset().filter(is_listed=True)
+        return super().get_queryset().filter(is_listed=True, blocked=False)
 
 
 class Title(models.Model):
     objects = models.Manager()
     listed = ListedTitles()
-    is_listed = models.BooleanField(default=False, verbose_name="В каталоге")
+    is_listed = models.BooleanField(default=False, verbose_name="Прошёл отбор")
+    blocked = models.BooleanField(
+        "В чёрном списке",
+        default=False,
+        help_text="Скрывает карточку из каталога, комнат и рекомендаций. Импорт сохранит блокировку.",
+    )
     vote_count = models.PositiveIntegerField("Оценок в TMDB", default=0)
     original_language = models.CharField("Язык оригинала", max_length=2, blank=True)
     countries = models.JSONField("Страны производства", default=list, blank=True)
@@ -237,3 +242,19 @@ class Vote(models.Model):
 
     def __str__(self):
         return f"{self.participant} · {self.room_title.title} · {self.get_value_display()}"
+
+
+class DailyTraffic(models.Model):
+    day = models.DateField("Дата", primary_key=True)
+    web_sessions = models.PositiveIntegerField("Сессии сайта", default=0)
+    telegram_sessions = models.PositiveIntegerField("Сессии Telegram", default=0)
+    web_views = models.PositiveIntegerField("Просмотры сайта", default=0)
+    telegram_views = models.PositiveIntegerField("Просмотры Telegram", default=0)
+
+    class Meta:
+        verbose_name = "статистика за день"
+        verbose_name_plural = "посещаемость"
+        ordering = ["-day"]
+
+    def __str__(self):
+        return self.day.strftime("%d.%m.%Y")

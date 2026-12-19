@@ -4,7 +4,7 @@
 {% block responsive %}
   {{ block.super }}
   <link rel="icon" href="{% static 'cinema/logo.svg' %}?v=2" type="image/svg+xml">
-  <link rel="stylesheet" href="{% static 'cinema/admin.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'cinema/admin.css' %}?v=2">
 {% endblock %}
 {% block branding %}
   <div id="site-name">
@@ -22,3 +22,5 @@
   </form>
   {% include "admin/color_theme_toggle.html" %}
 {% endblock %}
+
+{% block nav-sidebar %}{% include "admin/sections.html" %}{% endblock %}

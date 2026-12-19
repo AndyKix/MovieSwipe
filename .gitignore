@@ -16,3 +16,5 @@ tmdb-images/
 .ruff_cache/
 local_settings.py
 *.swp
+
+catalog-refresh/

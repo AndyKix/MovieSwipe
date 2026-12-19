@@ -1,8 +1,15 @@
+from django.conf import settings
+from django.contrib import messages
 from django.contrib.admin import AdminSite
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count, Q
-from django.urls import reverse_lazy
+from django.shortcuts import redirect
+from django.urls import path, reverse_lazy
+from django.views.decorators.http import require_POST
 
-from .models import CatalogProgress, Media, Room, Title, Vote
+from .models import CatalogProgress, DailyTraffic, Media, Room, Title, Vote
+from .services.manual_refresh import refresh_status, request_refresh
+from .services.metrics import most_liked, traffic_report
 
 SECTIONS = {
     "Title": "Описания, рейтинги и постеры",
@@ -12,6 +19,7 @@ SECTIONS = {
     "Participant": "Кто вошёл в комнату",
     "RoomTitle": "Порядок и рейтинг при старте",
     "Vote": "Ответы участников",
+    "DailyTraffic": "Сайт и Telegram по дням",
     "Viewer": "Анонимные ID и даты создания",
     "User": "Учётные записи Django",
     "Group": "Наборы прав доступа",
@@ -23,6 +31,23 @@ class MovieSwipeAdminSite(AdminSite):
     site_url = reverse_lazy("home")
     index_title = "Обзор"
     index_template = "admin/overview.html"
+
+    def get_urls(self):
+        return [
+            path("refresh/", self.admin_view(require_POST(self.refresh)), name="refresh"),
+            *super().get_urls(),
+        ]
+
+    def refresh(self, request):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        if not settings.TMDB_TOKEN:
+            messages.error(request, "Для импорта нужен токен TMDB.")
+        elif request_refresh():
+            messages.success(request, "Запрос на обновление передан в очередь.")
+        else:
+            messages.info(request, "Обновление уже запрошено.")
+        return redirect("admin:index")
 
     def get_app_list(self, request, app_label=None):
         apps = super().get_app_list(request, app_label)
@@ -49,6 +74,13 @@ class MovieSwipeAdminSite(AdminSite):
                 series=Count("pk", filter=Q(media_type=Media.TV)),
             )
             context["recent_titles"] = Title.listed.order_by("-pk")[:6]
+            context["blocked_count"] = Title.objects.filter(blocked=True).count()
+        if DailyTraffic in allowed:
+            context["traffic"] = traffic_report()
+        if Vote in allowed and Title in allowed:
+            context["favorites"] = most_liked()
+        if request.user.is_superuser:
+            context["refresh"] = refresh_status()
         if Room in allowed:
             context["room_count"] = Room.objects.count()
         if Vote in allowed:

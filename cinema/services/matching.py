@@ -3,7 +3,7 @@ from itertools import combinations
 
 from django.db.models import Count, F, Q, Sum
 
-from cinema.models import Room, Vote
+from cinema.models import Room, Title, Vote
 
 
 class MatchEngine:
@@ -14,7 +14,7 @@ class MatchEngine:
     def scores(self):
         return (
             self.room.cards.filter(
-                title__is_listed=True, votes__participant__removed_at__isnull=True
+                title__in=Title.listed.all(), votes__participant__removed_at__isnull=True
             )
             .select_related("title")
             .annotate(
@@ -49,7 +49,7 @@ class MatchEngine:
             participant__room=self.room,
             participant__removed_at__isnull=True,
             room_title__room=self.room,
-            room_title__title__is_listed=True,
+            room_title__title__in=Title.listed.all(),
         ).values_list("participant_id", "room_title_id", "value")
         answers = defaultdict(dict)
         for person, card, value in votes:

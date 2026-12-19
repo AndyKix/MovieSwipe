@@ -64,16 +64,20 @@ def refresh_title(client, kind, key, names):
 
 
 def sync_catalog(client, pages, *, review=False):
+    counts = import_titles(client, pages, review=review)
+    reconcile_rooms()
+    return counts
+
+
+def reconcile_rooms():
     from .rooms import finish_if_complete
 
-    counts = import_titles(client, pages, review=review)
     # A removed card may have been the last one waiting for votes.
     affected = Room.objects.exclude(state=Room.State.DONE).filter(
         cards__title__is_listed=False
     )
     for room in affected.distinct():
         finish_if_complete(room)
-    return counts
 
 
 def import_titles(client, pages, *, review):
@@ -115,7 +119,11 @@ def seed_catalog():
             continue
         kind, key, name, year, minutes, rating, poster, ids, overview = line.split("|")
         key = int(key)
-        if Title.objects.filter(media_type=kind, tmdb_id=key).exists():
+        if (
+            Title.objects.filter(media_type=kind, tmdb_id=key)
+            .exclude(demo=True, is_listed=False)
+            .exists()
+        ):
             counts["skipped"] += 1
             continue
         fields = dict(
@@ -132,6 +140,7 @@ def seed_catalog():
         counts[
             store_title(kind, key, fields, {int(i): GENRES[int(i)] for i in ids.split()})
         ] += 1
+    reconcile_rooms()
     return counts
 
 

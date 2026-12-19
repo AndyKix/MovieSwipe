@@ -4,7 +4,7 @@ from django.urls import reverse
 
 from cinema.models import Genre, Room, Title, Viewer, Vote
 from cinema.services import rooms
-from cinema.services.catalog import candidates
+from cinema.services.catalog import candidates, reconcile_rooms
 from cinema.services.matching import MatchEngine
 from cinema.services.recommendations import recommendations
 
@@ -60,6 +60,25 @@ class RoundTests(TestCase):
                 self.assertEqual(response.content, b"")
         self.assertEqual(Viewer.objects.count(), len(self.players))
         self.assertEqual(Room.objects.count(), 1)
+
+    def test_removed_cards_keep_votes_but_do_not_block_progress(self):
+        self.start()
+        first, second, third = self.cards
+        rooms.vote(self.room.code, self.owner, first.pk, 2)
+        Title.objects.filter(pk=first.title_id).update(is_listed=False)
+        member = self.room.members.get(viewer=self.owner)
+        current = rooms.current_card(self.room, member, edit=True)
+        self.assertEqual(current["position"], 1)
+        self.assertEqual(current["card"], second)
+        self.assertEqual(rooms.progress(self.room)["total"], 2)
+        for viewer in self.players:
+            rooms.vote(self.room.code, viewer, second.pk, 2)
+        Title.objects.filter(pk=third.title_id).update(is_listed=False)
+        reconcile_rooms()
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.state, "done")
+        self.assertEqual(MatchEngine(self.room).rank(), [second])
+        self.assertEqual(Vote.objects.count(), 5)
 
     def test_equal_scores_prefer_fewer_rejections(self):
         scores = self.complete([[2, 2, 2, 2], [2, 1, 1, 2], [2, 2, 0, 2]])
@@ -151,6 +170,26 @@ class WebTests(TestCase):
         self.client.post(path + "result/", {"mode": "all"})
         self.assertContains(self.guest.get(path), "Единогласного выбора нет")
         self.assertNotContains(Client().get(path), "Солярис")
+
+    def test_archived_titles_are_hidden_everywhere(self):
+        genre = Genre.objects.create(name="Скрытый жанр", media_type="movie", tmdb_id=16)
+        self.movie.genres.add(genre)
+        path = self.client.post("/new/solo/", self.data).url
+        card = self.client.get(path).context["card"]
+        self.client.post(path + "vote/", {"card": card.pk, "value": 2})
+        self.movie.is_listed = False
+        self.movie.save()
+        Title.objects.create(
+            media_type="movie", name="Доступный", tmdb_id=100, is_listed=True
+        )
+        for url in (path, "/", "/catalog/", "/list/", "/new/solo/"):
+            response = self.client.get(url)
+            self.assertNotContains(response, "Солярис")
+            self.assertNotContains(response, "Скрытый жанр")
+        self.assertEqual(
+            self.client.post(path + "vote/", {"card": card.pk, "value": 2}).status_code, 404
+        )
+        self.assertEqual(Vote.objects.count(), 1)
 
     def test_cross_room_card_and_unknown_viewer(self):
         first = self.client.post("/new/solo/", self.data).url

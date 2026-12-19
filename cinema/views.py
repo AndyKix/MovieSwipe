@@ -3,7 +3,7 @@ from django.contrib import messages
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from .forms import JoinForm, LaunchForm, ResultForm, RoomForm, VoteForm
 from .models import Media, Room, Title, Viewer, Vote
@@ -21,7 +21,7 @@ def viewer_for(request):
     return viewer
 
 
-@require_GET
+@require_safe
 def home(request):
     titles = Title.objects.prefetch_related("genres").order_by("id")
     recent = (
@@ -41,7 +41,7 @@ def home(request):
     )
 
 
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["GET", "HEAD", "POST"])
 def setup(request, mode):
     if mode not in Room.Mode.values:
         raise Http404
@@ -64,7 +64,7 @@ def setup(request, mode):
     )
 
 
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["GET", "HEAD", "POST"])
 def room(request, code):
     current = get_object_or_404(Room, code=code)
     member = current.members.filter(viewer_id=request.session.get("viewer")).first()
@@ -106,7 +106,7 @@ def room(request, code):
     return render(request, "cinema/room.html", context)
 
 
-@require_GET
+@require_safe
 def progress(request, code):
     current = get_object_or_404(
         Room, code=code, members__viewer_id=request.session.get("viewer")
@@ -135,7 +135,7 @@ def action(request, code, operation):
     return redirect("room", code=code)
 
 
-@require_GET
+@require_safe
 def watchlist(request):
     viewer = Viewer.objects.filter(pk=request.session.get("viewer")).first()
     votes = personal_list(viewer) if viewer else {}
@@ -153,7 +153,7 @@ def watchlist(request):
     )
 
 
-@require_http_methods(["GET", "POST"])
+@require_http_methods(["GET", "HEAD", "POST"])
 def telegram_launch(request):
     if not telegram.enabled():
         raise Http404

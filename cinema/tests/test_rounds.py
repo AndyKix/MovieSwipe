@@ -47,6 +47,20 @@ class RoundTests(TestCase):
         self.assertEqual(self.room.state, "done")
         return MatchEngine(self.room).rank()
 
+    def test_head_checks_do_not_create_visitors_or_rooms(self):
+        for url in [
+            reverse("home"),
+            reverse("list"),
+            reverse("setup", args=["solo"]),
+            reverse("room", args=[self.room.code]),
+        ]:
+            with self.subTest(url=url):
+                response = self.client.head(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.content, b"")
+        self.assertEqual(Viewer.objects.count(), len(self.players))
+        self.assertEqual(Room.objects.count(), 1)
+
     def test_equal_scores_prefer_fewer_rejections(self):
         scores = self.complete([[2, 2, 2, 2], [2, 1, 1, 2], [2, 2, 0, 2]])
         self.assertEqual([c.percent for c in scores], ["100", "75", "75"])

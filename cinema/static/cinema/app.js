@@ -51,7 +51,8 @@ function landing() {
   all('[data-shift]').forEach(button => button.onclick = () => {
     const max = strip.scrollWidth - strip.clientWidth;
     const forward = button.dataset.shift === '1';
-    let left = strip.scrollLeft + Number(button.dataset.shift) * strip.clientWidth;
+    const gap = parseFloat(getComputedStyle(strip).columnGap);
+    let left = strip.scrollLeft + Number(button.dataset.shift) * (strip.clientWidth + gap);
     if (forward && strip.scrollLeft >= max - 1) left = 0;
     if (!forward && strip.scrollLeft < 1) left = max;
     strip.scrollTo({
@@ -126,6 +127,10 @@ function roomStatus() {
 function bindBallot() {
   const card = find('[data-swipe]');
   if (!card) return;
+  const plot = card.querySelector('.plot');
+  if (plot && matchMedia('(max-width: 640px), (max-height: 540px)').matches) {
+    plot.open = false;
+  }
   const form = card.querySelector('form');
   const vote = value => form.requestSubmit(form.querySelector('button[value="' + value + '"]'));
   let origin = null;

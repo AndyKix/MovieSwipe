@@ -11,7 +11,7 @@
   <article class="panel ballot" data-swipe>
     {% include "cinema/poster.html" with item=card.title %}
     <div class="description">
-      {% include "cinema/info.html" with item=card.title compact=request.session.telegram_user %}
+      {% include "cinema/info.html" with item=card.title ballot=True %}
       <form method="post" class="reactions" action="{% url 'action' room.code 'vote' %}">
         {% csrf_token %}
         <input type="hidden" name="card" value="{{ card.pk }}">

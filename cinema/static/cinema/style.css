@@ -23,6 +23,8 @@
 }
 body {
   margin: 0;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+           env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   display: flex;
   flex-direction: column;
   min-height: 100svh;
@@ -166,9 +168,19 @@ footer {
 /* Catalog */
 .landing { padding-top: 8px }
 .heading { gap: 24px; margin-bottom: 16px }
-.heading .text-link, .heading .switch { margin-left: auto }
+.heading .text-link { margin-left: auto }
 .grid, .strip { display: grid; gap: 16px }
-.shelf { margin-top: 16px }
+.shelf {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  row-gap: 16px;
+}
+.shelf .heading { margin: 0; flex-wrap: wrap }
+.shelf .switch { grid-column: 2; grid-row: 1; justify-self: end }
+.shelf .switch button:disabled { opacity: .35 }
+.shelf .strip, .shelf .empty { grid-column: 1 / -1; min-width: 0 }
 .tabs { gap: 20px }
 .tabs :is(button, a) {
   min-height: 40px;
@@ -180,7 +192,7 @@ footer {
 .tabs button[aria-pressed=true], .tabs a[aria-current=page] { border-bottom-color: var(--accent); color: var(--text) }
 .tabs :is(button, a):hover { color: var(--text) }
 .tabs a { display: inline-flex; align-items: center }
-.catalog-link { margin-top: 16px }
+.catalog-link { justify-self: start }
 .catalog { padding-top: 24px }
 .catalog-heading, .catalog form { display: flex; align-items: center; gap: 12px }
 .catalog-heading { justify-content: space-between; margin-block: 16px 24px }
@@ -194,6 +206,7 @@ footer {
   position: relative;
   grid-auto-flow: column;
   grid-auto-columns: calc((100% - 80px) / 6);
+  overscroll-behavior-x: contain;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -207,7 +220,7 @@ footer {
 .tile > button:focus-visible .poster { outline: 2px solid var(--accent); outline-offset: -2px }
 .tile b { display: block; margin-top: 12px; font-size: 16px; line-height: 20px; overflow-wrap: anywhere }
 .tile button:hover b { color: var(--accent) }
-.tile-meta { font-size: 14px; color: var(--muted); gap: 12px; margin-top: 4px }
+.tile-meta { flex-wrap: wrap; font-size: 14px; color: var(--muted); gap: 12px; margin-top: 4px }
 .poster {
   display: grid;
   place-items: center;
@@ -233,7 +246,13 @@ dialog, .panel {
   border-radius: 16px;
   padding: 24px;
 }
-dialog { width: min(760px, 100% - 32px); max-width: none; max-height: 90svh }
+dialog {
+  width: min(760px, 100% - 32px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  max-width: none;
+  max-height: min(90svh, 100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
+  overscroll-behavior: contain;
+}
+html:has(dialog[open]) { overflow: hidden }
 dialog::backdrop { background: rgb(8 10 12 / 80%) }
 .close { position: absolute; right: 8px; top: 8px; z-index: 1 }
 .detail, .ballot { display: grid; grid-template-columns: 35% minmax(0, 1fr); gap: 32px; align-items: center }
@@ -372,6 +391,10 @@ progress::-webkit-progress-bar { background: var(--raised) }
 progress::-webkit-progress-value { background: var(--accent) }
 progress::-moz-progress-bar { background: var(--accent) }
 .ballot { touch-action: pan-y; user-select: none; transition: transform 160ms var(--ease) }
+.plot summary { color: var(--secondary); cursor: pointer; padding: 10px 0; font-size: 14px }
+.plot p { margin: 0 0 12px }
+.plot + .reactions { margin-top: 8px }
+body:not(.mini) .plot[open] summary { color: var(--accent) }
 .ballot h2 { font-size: 32px; line-height: 1.15 }
 .reactions, .tally { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
 .reactions { margin-top: 32px }
@@ -441,19 +464,23 @@ kbd {
 #credits { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 14px }
 #credits img { margin-bottom: 12px }
 
+@media (min-width: 921px) and (max-width: 1100px) {
+  .grid { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+  .strip { grid-auto-columns: calc((100% - 64px) / 5) }
+}
 @media (max-width: 1040px) {
   :root { --wrap: calc(100% - 64px) }
-  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)) }
-  .strip { grid-auto-columns: calc((100% - 48px) / 4) }
-  .match { gap: 16px; grid-template-columns: 64px 1fr 264px 96px }
 }
 @media (max-width: 920px) {
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .strip { grid-auto-columns: calc((100% - 48px) / 4) }
+
   .scene img { width: 80%; object-position: 32% center }
   .pitch h1 { font-size: 48px }
   .pitch p { font-size: 16px; line-height: 24px }
   .reactions button { gap: 4px }
-  .match { grid-template-columns: 72px 1fr 104px; grid-template-areas: "poster title score" "poster tally score"; gap: 8px 20px }
-  .tally { width: 272px }
+  .match { grid-template-columns: 72px minmax(0, 1fr) 104px; grid-template-areas: "poster title score" "poster tally score"; gap: 8px 20px }
+  .tally { width: min(100%, 300px); grid-template-columns: 1fr 1.4fr 1fr }
   .tally dt { justify-content: start }
   .tally dd { text-align: left; margin: 0 0 0 20px }
 }
@@ -469,39 +496,71 @@ kbd {
   kbd { display: none }
 }
 @media (max-width: 640px) {
-  nav { height: 56px; gap: 4px }
+  nav { height: 56px; gap: 2px }
   .brand { font-size: 20px }
   .brand img { width: 32px; height: 28px }
-  .navlink { width: 40px; justify-content: center }
+  .navlink { width: 44px; height: 44px; justify-content: center }
   .navlink span { display: none }
   footer { margin-top: 40px; padding: 20px 0 24px; font-size: 12px }
   h1 { font-size: 30px; margin-bottom: 20px }
   h2 { font-size: 20px; line-height: 28px }
-  .scene img { width: min(164%, 864px); left: 0; object-position: left 32%; mask-image: none }
-  .scene::after {
-    background: linear-gradient(0deg, var(--bg), #111418ba 32%, transparent 88%),
-                linear-gradient(90deg, #111418e6, #11141894 52%, transparent 92%);
+  :root { --wrap: calc(100% - 32px) }
+  .scene img {
+    width: 100%;
+    height: calc(100% - 24px);
+    object-position: 55% 38%;
+    mask-image: none;
   }
-  .pitch { padding: 36px 0 72px; min-height: 304px }
-  .pitch h1 { font-size: clamp(32px, 9.6vw, 40px); letter-spacing: -.02em; margin-bottom: 16px }
-  .pitch p { color: var(--text); width: min(72%, 268px); max-width: none; line-height: 22px; font-size: 15px }
-  .pitch .switch, .caption { bottom: 12px }
-  .caption { left: 20px; right: auto; max-width: calc(100% - 128px) }
-  .film-link { font-size: 13px }
+  .scene::after {
+    background: linear-gradient(0deg, var(--bg) 10%, #111418de 29%, transparent 78%),
+                linear-gradient(90deg, #11141880, transparent 90%);
+  }
+  .pitch { padding: clamp(110px, 36vw, 188px) 0 4px; min-height: 0 }
+  .pitch h1 {
+    font-size: clamp(32px, 9.4vw, 42px);
+    margin: 0;
+    line-height: 1.05;
+    text-shadow: 0 1px 12px #11141880;
+  }
+  .pitch p { display: none }
+  .pitch .switch, .caption { top: 12px; bottom: auto }
+  .caption { left: 16px; right: auto; max-width: calc(100% - 136px) }
+  .film-link {
+    height: 44px;
+    font-size: 13px;
+    padding-inline: 12px;
+    border-radius: 8px;
+    background: #111418a6;
+    text-shadow: 0 1px 4px #000;
+  }
+  .switch button, .close { width: 44px; height: 44px }
+  .pitch .switch button { background: #111418a6 }
+  .hero-actions { width: 100%; max-width: none; gap: 0; margin-top: 18px }
+  .hero-actions :is(.primary, .text-link) { width: 100%; justify-content: center; min-height: 48px }
+  .hero-actions .text-link { color: var(--secondary); text-decoration: none }
+  .landing { padding: 0 }
   .heading { gap: 8px; justify-content: space-between; margin-bottom: 12px }
   .heading .text-link { font-size: 13px; gap: 4px }
-  .shelf { margin-top: 16px }
-  .hero-actions { max-width: 100%; flex-direction: column; align-items: start; gap: 4px }
+  .shelf { margin-top: 18px; row-gap: 12px }
+  .shelf .heading { grid-column: 1 / -1 }
+  .shelf h2 { font-size: clamp(16px, 4.8vw, 20px) }
+  .shelf .switch { grid-row: 3 }
+  .shelf .switch button { border: 1px solid var(--line) }
+  .catalog-link { min-height: 44px }
   .catalog { padding-top: 16px }
   .catalog-heading { flex-direction: column; align-items: start; gap: 16px; margin-bottom: 16px }
   .catalog form { width: 100%; gap: 8px }
   .pages { gap: 12px }
-  .shelf .switch { display: none }
   .tabs { gap: 16px }
   .tabs :is(button, a) { font-size: 14px }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; margin: 12px 0 32px }
-  .strip { gap: 12px; grid-auto-columns: 41%; margin-right: -20px; padding-right: 20px }
+  .strip { gap: 10px; grid-auto-columns: calc((100% - 20px) / 3) }
+  .strip .tile b { font-size: clamp(13px, 3.5vw, 15px); line-height: 1.3 }
+  .strip :is(.tile-meta, .rating) { font-size: clamp(12px, 3.1vw, 14px); gap: 4px; line-height: 16px }
+  .strip .rating svg, .strip .tile-meta > svg { width: 14px; height: 14px }
   .tile b { font-size: 15px; margin-top: 8px }
+  .tile-meta { gap: 4px 8px }
+  .copy input { min-width: 0 }
   .narrow { margin-top: 20px }
   .room { padding-top: 24px }
   dialog, .panel { padding: 16px }
@@ -510,7 +569,7 @@ kbd {
   .pair label { font-size: 14px }
   .select-tags span { min-height: 40px; padding: 0 12px }
   .copy { flex-direction: column; align-items: stretch }
-  .copy input { font-size: 14px }
+  .invite-actions .copy input, .copy input { font-size: 16px }
   .member { gap: 8px; font-size: 15px }
   .history { grid-template-columns: 20px 1fr auto; gap: 4px 8px }
   .history b { font-size: 15px }
@@ -519,10 +578,16 @@ kbd {
   .fit { width: 100% }
   .context { margin-bottom: 8px }
   .room:has(.voting) { padding-top: 16px }
-  .progress { gap: 12px; font-size: 13px; height: 36px; margin-bottom: 8px }
+  .progress { gap: 8px; font-size: 13px; height: 36px; margin-bottom: 8px }
   .progress a { font-size: 13px }
   .detail, .ballot { grid-template-columns: 1fr; gap: 16px }
-  .ballot .poster, .detail .poster { width: min(52vw, 23svh); margin: auto }
+  .detail .poster { width: min(50vw, 23svh); margin: auto }
+  .ballot { gap: 12px; padding: 12px }
+  .ballot .poster { width: clamp(96px, calc((100svh - 440px) * .66), 56vw); margin: auto }
+  .ballot .plot + .reactions, .ballot .watched-action { margin-top: 0 }
+  .ballot .plot p { margin-top: 0 }
+  .reactions button { min-height: 56px }
+  .ballot:has(.watched-action) { padding-bottom: 4px }
   .detail h2 { padding: 0 }
   .ballot h2, .detail h2 { font-size: 24px; line-height: 28px }
   .synopsis { margin-top: 12px; font-size: 15px; line-height: 22px }
@@ -534,7 +599,7 @@ kbd {
   .score span { font-size: 12px }
   .identity h3 { font-size: 16px; line-height: 20px }
   .identity small { font-size: 13px }
-  .tally { width: auto }
+  .tally { width: auto; grid-template-columns: 1fr 1.4fr 1fr }
   .tally div { display: flex; align-items: center; gap: 8px; justify-content: center }
   .tally div:first-child { justify-content: start }
   .tally div:last-child { justify-content: end }
@@ -542,9 +607,6 @@ kbd {
   .tally dd { margin: 0; font-size: 14px }
 }
 @media (max-width: 380px) {
-  :root { --wrap: calc(100% - 32px) }
-  .caption { left: 16px }
-  .strip { margin-right: -16px; padding-right: 16px }
   .pair { flex-wrap: wrap }
   .pair > div { min-width: 128px }
   .tabs { gap: 12px }
@@ -671,4 +733,86 @@ kbd {
   .responses { gap: 12px }
   .responses dt { font-size: 13px }
   .pick-posters .poster:nth-child(n+4) { display: none }
+}
+
+@media (min-width: 500px) and (max-width: 640px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .hero-actions { gap: 16px }
+  .hero-actions:has(.text-link) .primary { flex: 1 1 200px }
+  .hero-actions .text-link { width: auto }
+}
+@media (max-width: 350px) {
+  body:not(.mini) .strip { grid-auto-columns: calc((100% - 10px) / 2) }
+  .catalog-link { gap: 4px; font-size: 13px }
+  .hero-actions a { min-height: 44px }
+  .room:has(.voting) { padding-top: 8px }
+  .voting .progress { margin-bottom: 4px }
+  .ballot h2 { font-size: 20px; line-height: 24px }
+}
+@media (max-height: 540px) and (min-width: 500px) {
+  .pitch { min-height: 0; padding-block: 36px }
+  .pitch .hero-actions { max-width: 45% }
+  .pitch h1 { font-size: 34px; margin-bottom: 0 }
+  .pitch p { display: none }
+  .scene img { object-position: 55% 22% }
+  .pitch .switch { top: auto; bottom: 12px }
+  .caption { top: auto; bottom: 12px; left: auto; right: calc((100% - var(--wrap)) / 2 + 96px); max-width: 32% }
+  .hero-actions { margin-top: 16px }
+  .ballot, .detail { grid-template-columns: minmax(100px, 26%) minmax(0,1fr); gap: 16px }
+  .ballot .poster, .detail .poster { width: min(100%, 44svh) }
+  .detail h2 { padding-right: 28px }
+  .caption { max-width: calc(50% - 122px) }
+  .room:has(.voting) { padding-top: 8px }
+  .ballot { padding: 12px }
+  .ballot h2 { font-size: 22px; line-height: 26px }
+  .ballot .meta { margin-top: 4px }
+  .ballot .watched-action, .ballot .reactions { margin-top: 0 }
+  .reactions button { min-height: 48px; gap: 4px }
+}
+@media (hover: none) {
+  kbd { display: none }
+  .select-tags span { min-height: 44px }
+}
+
+/* When a device reports two panes, keep text and controls off the hinge. */
+@media (horizontal-viewport-segments: 2) and (min-width: 920px) {
+  :root {
+    --wrap: calc(100% - 48px);
+    --pane: env(viewport-segment-width 0 0, 48vw);
+    --gutter: calc(env(viewport-segment-left 1 0, 52vw) - var(--pane) + 32px);
+  }
+  .scene img { width: var(--pane); mask-image: none }
+  .hero-actions, .pitch h1, .pitch p { max-width: 44% }
+  .caption { max-width: 32% }
+  .grid, .strip { column-gap: var(--gutter) }
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .strip { grid-auto-columns: calc((100% - 3 * var(--gutter)) / 4) }
+
+  .narrow, .narrow h1, .active-roster, .taste-empty, .taste-empty + .fit,
+  .ranking > :not(.match), .room > :is(h2, p), .wide, .pages,
+  .lobby > :is(h1, p), .room .context {
+    max-width: calc(var(--pane) - 48px);
+    margin-inline: 0;
+    text-align: left;
+    justify-content: flex-start;
+  }
+  .narrow { margin-left: 24px }
+  .narrow:has(#settings), dialog { width: var(--wrap); max-width: none }
+  .lobby, .voting, .ranking { width: 100%; max-width: none }
+  .setup#settings, .lobby .setup, .detail, .ballot, .taste-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+  #settings > * { grid-column: 1 }
+  #settings fieldset:has(.select-tags) { grid-column: 2; grid-row: 1 / span 2 }
+  #settings fieldset:last-of-type { grid-column: 2; grid-row: 3 }
+  #settings .primary { grid-column: 2; grid-row: 4; align-self: end }
+  .lobby .setup > * { grid-column: 2 }
+  .lobby .setup .invitation { grid-column: 1; grid-row: 1 / span 3; grid-template-columns: 1fr }
+  .detail .poster, .ballot .poster { width: min(80%, 300px); margin: auto }
+  .match {
+    grid-template-columns: 72px 1fr var(--gutter) 1fr 88px;
+    grid-template-areas: "poster title . tally score";
+    gap: 12px;
+  }
 }

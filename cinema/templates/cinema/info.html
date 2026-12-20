@@ -7,8 +7,8 @@
 <div class="genres">
   {% for genre in item.genres.all %}{{ genre.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
 </div>
-{% if compact and item.overview %}
-  <details class="plot">
+{% if ballot and item.overview %}
+  <details class="plot"{% if not request.session.telegram_user %} open{% endif %}>
     <summary>О сюжете</summary>
     <p class="synopsis">{{ item.overview }}</p>
   </details>

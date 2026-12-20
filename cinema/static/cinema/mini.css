@@ -17,15 +17,12 @@ body {
 .mini .brand img { width: 28px; height: 24px }
 .mini header [aria-current] { color: var(--accent) }
 .mini .narrow > .back, .mini .catalog > .back { display: none }
-.mini .plot summary { color: var(--secondary); cursor: pointer; padding: 10px 0; font-size: 14px }
-.mini .plot p { margin: 0 0 12px }
 .mini dialog {
   max-height: calc(var(--height) - var(--top) - var(--bottom) - 24px);
   inset: var(--top) var(--right) var(--bottom) var(--left);
   overscroll-behavior: contain;
 }
 .mini footer { margin-top: 24px }
-.mini .strip { margin-inline: 0; padding: 0 }
 
 @media (max-width: 860px) {
   .mini { padding-bottom: calc(var(--dock) + var(--bottom)) }
@@ -60,36 +57,11 @@ body {
 @media (max-width: 640px) {
   :root { --wrap: calc(100% - 32px) }
   .mini h1 { font-size: 26px; margin-bottom: 16px }
-  .mini .scene img { width: 100%; height: calc(100% - 34px); object-position: 55% 35% }
-  .mini .scene::after {
-    background: linear-gradient(0deg, var(--bg) 20%, #111418de 35%, transparent 88%),
-                linear-gradient(90deg, #11141880, transparent 90%);
-  }
-  .mini .pitch { padding: clamp(90px, 17svh, 154px) 0 8px; min-height: 0 }
-  .mini .pitch h1 {
-    font-size: clamp(28px, 8.6vw, 38px);
-    margin: 0;
-    line-height: 1.05;
-    text-shadow: 0 1px 12px #11141880;
-  }
-  .mini .pitch p { display: none }
-  .mini .hero-actions { width: 100%; gap: 0; margin-top: 18px }
-  .mini .hero-actions a { width: 100%; justify-content: center; min-height: 46px }
-  .mini .hero-actions .text-link { color: var(--secondary); text-decoration: none }
-  .mini .pitch .switch, .mini .caption { top: 10px; bottom: auto }
-  .mini .caption { left: 16px; max-width: calc(100% - 136px) }
-  .mini .film-link { text-shadow: 0 1px 4px #000; padding-inline: 10px; border-radius: 8px; background: #11141899 }
-  .mini .switch button { width: 44px; height: 44px }
-  .mini .landing { padding: 0 }
+  .mini .pitch { padding-block: clamp(90px, 17svh, 154px) 8px }
+  .mini .pitch h1 { font-size: clamp(28px, 8.6vw, 38px); margin: 0 }
   .mini .shelf { margin-top: 10px }
-  .mini .shelf h2 { font-size: clamp(16px, 4.7vw, 20px) }
-  .mini .tabs { gap: 12px }
-  .mini .strip { gap: 10px; grid-auto-columns: calc((100% - 20px) / 3) }
-  .mini .strip b { font-size: 13px; line-height: 17px }
-  .mini .strip :is(.tile-meta, .rating) { font-size: 12px; line-height: 16px; gap: 4px }
-  .mini .strip .rating svg, .mini .strip .tile-meta > svg { width: 14px; height: 14px }
-  .mini .strip .tile-meta { flex-wrap: wrap }
-  .mini .catalog-link { margin-top: 8px }
+  .mini .shelf .switch { display: none }
+  .mini .catalog-link { grid-column: 1 / -1 }
   .mini .catalog-heading { margin: 0 0 12px; gap: 0 }
   .mini .room { padding-top: 16px }
   .mini .taste-heading { row-gap: 4px }

@@ -37,10 +37,6 @@
           <button data-filter="movie" aria-pressed="true">Фильмы</button>
           <button data-filter="tv" aria-pressed="false">Сериалы</button>
         </div>
-        <div class="switch">
-          <button data-shift="-1" aria-label="Назад"><svg class="flip"><use href="#next"/></svg></button>
-          <button data-shift="1" aria-label="Вперёд"><svg><use href="#next"/></svg></button>
-        </div>
       </div>
       <div class="strip">
         {% for item in titles %}{% include "cinema/tile.html" with hide_tv=True %}{% endfor %}
@@ -49,6 +45,10 @@
       <a class="text-link catalog-link" href="{% url 'catalog' %}">
         Весь каталог · {{ total }} <svg aria-hidden="true"><use href="#arrow"/></svg>
       </a>
+      <div class="switch">
+        <button data-shift="-1" aria-label="Назад"><svg class="flip"><use href="#next"/></svg></button>
+        <button data-shift="1" aria-label="Вперёд"><svg><use href="#next"/></svg></button>
+      </div>
     </section>
   </div>
 {% endblock %}

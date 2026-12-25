@@ -10,14 +10,14 @@
 
 :root {
   --frame-ink: #fff;
-  --frame-sub: #e4ecf7;
+  --frame-sub: #f3f5f6;
   --control: 44px;
   scrollbar-color: var(--muted) var(--bg);
   scroll-padding-block: 16px;
   caret-color: var(--accent);
   text-underline-offset: .2em;
 }
-::selection { color: var(--action-text); background: var(--action) }
+::selection { color: var(--bg); background: var(--accent) }
 .skip { position: absolute; top: -100px; background: var(--panel); padding: 12px; z-index: 8 }
 .skip:focus { top: 10px; left: 10px }
 header { border-bottom: 1px solid var(--line) }
@@ -25,7 +25,7 @@ header nav { min-height: 76px; gap: clamp(16px, 2.4vw, 36px) }
 .brand { gap: 9px; margin-right: auto; font-size: 24px; font-weight: 760; letter-spacing: -.035em; min-height: 44px }
 .brand i {
   width: 39px; height: 36px;
-  background: var(--accent);
+  background: #54e5a5;
   mask: url("logo.svg") center/contain no-repeat;
   -webkit-mask: url("logo.svg") center/contain no-repeat;
 }
@@ -64,7 +64,7 @@ header nav { min-height: 76px; gap: clamp(16px, 2.4vw, 36px) }
 .switch button:hover, .close:hover { background: var(--raised) }
 .close { background: var(--panel) }
 .frames .switch { position: absolute; bottom: 26px; right: 26px; z-index: 1 }
-.frames .switch button { background: #13161ba8; border-color: #ffffff52 }
+.frames .switch button { background: #111418a6; border-color: #ffffff52 }
 .frames .switch button:hover { background: var(--bg) }
 .track { display: flex; gap: 4px; align-items: center }
 .track i { width: 6px; height: 6px; border-radius: 4px; background: #ffffff87 }
@@ -92,7 +92,7 @@ header nav { min-height: 76px; gap: clamp(16px, 2.4vw, 36px) }
 .hero-actions { display: flex; align-items: center; gap: 12px; margin: 0 0 0 auto }
 .resume { order: 3 }
 .frames { isolation: isolate; background: var(--panel); color: var(--frame-ink); position: relative; height: clamp(320px, 29vw, 490px); overflow: hidden; border-radius: 12px }
-.scene::after { content: ""; pointer-events: none; background: linear-gradient(0deg, #09080df2, transparent 64%), linear-gradient(90deg,#09080da8,transparent 58%) }
+.scene::after { content: ""; pointer-events: none; background: linear-gradient(0deg, #111418f2, transparent 64%), linear-gradient(90deg,#111418a8,transparent 58%) }
 @media (min-width: 1080px) {
   body { margin-left: var(--rail) }
   header {

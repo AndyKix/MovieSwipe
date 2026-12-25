@@ -1,19 +1,17 @@
 /* Screen, type and controls */
 :root {
   color-scheme: dark;
-  --bg: #13161b;
-  --panel: #1c2027;
-  --raised: #2c323b;
-  --line: rgb(242 241 238 / 15%);
-  --text: #f2f1ee;
-  --secondary: #cbd0d8;
-  --muted: #a4adbc;
-  --accent: #acd1ad;
-  --action: #eae6dc;
-  --action-text: #1b1d21;
-  --hover: #fffdf6;
-  --tint: #2b3b34;
-  --danger: #ffabae;
+  --bg: #111418;
+  --panel: #1a1e23;
+  --raised: #282e35;
+  --line: rgb(243 247 249 / 10%);
+  --text: #f3f5f6;
+  --secondary: #bcc3cb;
+  --muted: #99a3ae;
+  --accent: #52d69c;
+  --hover: #72e0af;
+  --tint: #52d69c12;
+  --danger: #ffa4a4;
   --radius: 8px;
   --rail: 224px;
   --wrap: min(1280px, 100% - 72px);
@@ -256,8 +254,8 @@ input::placeholder { color: var(--muted); opacity: 1 }
   border-radius: var(--radius);
   padding: 0 20px;
   min-height: 48px;
-  background: var(--action);
-  color: var(--action-text);
+  background: var(--accent);
+  color: var(--bg);
   width: 100%;
   font-size: 16px;
   font-weight: 650;
@@ -367,8 +365,9 @@ body:not(.mini) .plot[open] summary { color: var(--accent) }
   border: 1px solid var(--line);
   border-radius: var(--radius);
 }
-.reactions button[value="2"] { color: var(--action-text); background: var(--accent) }
+.reactions button[value="2"] { color: var(--bg); background: var(--accent) }
 .reactions button:hover { background: var(--raised) }
+.reactions button[value="2"]:hover { background: var(--hover) }
 kbd {
   display: grid;
   place-items: center;

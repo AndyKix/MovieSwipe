@@ -2,17 +2,17 @@
 name: MovieSwipe
 description: Кинозал для выбора фильма в браузере и Telegram.
 colors:
-  background: "#13161b"
-  panel: "#1c2027"
-  raised: "#2c323b"
-  text: "#f2f1ee"
-  secondary: "#cbd0d8"
-  muted: "#a4adbc"
-  porcelain: "#eae6dc"
-  ink: "#1b1d21"
-  sage: "#acd1ad"
-  tint: "#2b3b34"
-  danger: "#ffabae"
+  background: "#111418"
+  panel: "#1a1e23"
+  raised: "#282e35"
+  text: "#f3f5f6"
+  secondary: "#bcc3cb"
+  muted: "#99a3ae"
+  mint: "#52d69c"
+  logo: "#54e5a5"
+  hover: "#72e0af"
+  tint: "#52d69c12"
+  danger: "#ffa4a4"
 typography:
   display:
     fontFamily: "Onest, sans-serif"
@@ -36,12 +36,12 @@ spacing:
   lg: "24px"
 components:
   button-primary:
-    backgroundColor: "{colors.porcelain}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.mint}"
+    textColor: "{colors.background}"
     rounded: "{rounded.control}"
   button-yes:
-    backgroundColor: "{colors.sage}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.mint}"
+    textColor: "{colors.background}"
     rounded: "{rounded.control}"
 ---
 
@@ -51,7 +51,7 @@ components:
 
 ## Цвет и форма
 
-Фарфоровый цвет выделяет основное действие на графитовом фоне. Шалфейный отмечает выбранный раздел, положительную оценку и прогресс. У оценок всегда есть текст. У кнопок и постеров радиус углов 8 пикселей, у большого кадра — 12.
+На графитовом фоне яркая мята выделяет основное действие, выбранный раздел, положительную оценку и прогресс. У оценок всегда есть текст. У кнопок и постеров радиус углов 8 пикселей, у большого кадра — 12.
 
 ## Экраны
 

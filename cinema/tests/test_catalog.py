@@ -85,6 +85,21 @@ class CatalogTests(TestCase):
         self.assertEqual(Title.objects.count(), 2)
         self.assertEqual(client.episode_runtime.call_count, 1)
 
+    def test_editorial_fixes_persist_after_refresh(self):
+        client = Mock()
+        client.genres.return_value = {18: "Драма"}
+        client.page.return_value = [{"id": 24428}]
+        client.details.return_value = details(
+            id=24428, runtime=137, overview="Героям придется объединиться."
+        )
+        client.episode_runtime.return_value = 40
+        for _ in range(2):
+            sync_catalog(client, 1)
+            movie = Title.objects.get(media_type="movie")
+            self.assertEqual(movie.runtime_min, 143)
+            self.assertIn("придётся", movie.overview)
+            self.assertEqual(Title.objects.get(media_type="tv").runtime_min, 40)
+
     def test_missing_runtime_on_refresh_preserves_previous_duration(self):
         client = Mock()
         client.genres.return_value = {18: "Драма"}
@@ -198,14 +213,39 @@ class CatalogPagesTests(TestCase):
             for i in range(1, 28)
         )
 
-    def test_preview_keeps_hero_dialogs_and_limits_initial_page(self):
+    def test_preview_links_to_hero_titles_and_limits_initial_page(self):
         response = self.client.get("/")
         self.assertContains(response, "Весь каталог · 54")
         self.assertContains(response, 'data-kind="movie"', count=18)
         self.assertContains(response, 'data-kind="tv"', count=18)
         self.assertEqual(len(response.context["features"]), 3)
         for movie in response.context["features"]:
-            self.assertContains(response, f'id="title-{movie.pk}"', count=1)
+            self.assertContains(response, f'href="/title/{movie.pk}/"', count=2)
+        self.assertContains(response, "<dialog ", count=1)
+        self.assertContains(response, "<h2>", count=1)
+        self.assertContains(response, "Что смотрим <br>сегодня?")
+
+    def test_details_are_loaded_only_on_request(self):
+        title = Title.objects.filter(media_type="movie").first()
+        title.overview = "Длинное описание " * 60
+        title.poster_path = "/hero.jpg"
+        title.rating = 8.5
+        title.save()
+        for url in ("/", "/catalog/?kind=movie"):
+            page = self.client.get(url)
+            self.assertNotContains(page, title.overview)
+            self.assertContains(page, 'src="/images/w500/hero.jpg"', count=1)
+            self.assertContains(page, "Рейтинг TMDB </span>8,5")
+        url = f"/title/{title.pk}/"
+        self.assertContains(self.client.get(url), f"<h1>{title.name}</h1>")
+        modal = self.client.get(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertContains(modal, title.overview)
+        self.assertNotContains(modal, "<html")
+        self.assertContains(modal, "csrfmiddlewaretoken")
+        self.assertIn("no-store", modal["Cache-Control"])
+        title.blocked = True
+        title.save()
+        self.assertEqual(self.client.get(url).status_code, 404)
 
     def test_pagination_preserves_search_and_media_type(self):
         params = {"q": "КИНО", "kind": "tv"}

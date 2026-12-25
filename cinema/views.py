@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
+from django.views.decorators.vary import vary_on_headers
 
 from .forms import (
     CardForm,
@@ -56,6 +57,20 @@ def home(request):
             **homepage_catalog(),
         },
     )
+
+
+@require_safe
+@never_cache
+@vary_on_headers("X-Requested-With")
+def title_detail(request, pk):
+    if pk > 2**63 - 1:
+        raise Http404
+    item = get_object_or_404(Title.listed.prefetch_related("genres"), pk=pk)
+    viewer = request.session.get("viewer")
+    watched = bool(viewer and item.watched_by.filter(pk=viewer).exists())
+    modal = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+    template = "cinema/details.html" if modal else "cinema/title.html"
+    return render(request, template, {"item": item, "watched": watched})
 
 
 @require_safe

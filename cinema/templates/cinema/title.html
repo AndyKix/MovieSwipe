@@ -1,0 +1,8 @@
+{% extends "cinema/base.html" %}
+{% block title %}{{ item.name }}{% if item.release_date %} ({{ item.release_date|date:"Y" }}){% endif %}{% endblock %}
+{% block content %}
+  <section class="wrap title-page">
+    <a class="back" href="{% url 'catalog' %}"><svg class="flip"><use href="#arrow"/></svg> В каталог</a>
+    {% include "cinema/details.html" with standalone=True %}
+  </section>
+{% endblock %}

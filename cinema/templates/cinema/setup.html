@@ -1,9 +1,9 @@
 {% extends "cinema/base.html" %}
-{% block title %}Новая подборка{% endblock %}
+{% block title %}Подбор кино{% endblock %}
 {% block content %}
   <section class="narrow">
     <a class="back" href="{% url 'home' %}"><svg class="flip"><use href="#arrow"/></svg> На главную</a>
-    <h1>Новая подборка</h1>
+    <h1>Подбор кино</h1>
     {% if not has_data %}
       <p>Каталог пока пуст. Загляните позже.</p>
     {% else %}
@@ -58,7 +58,7 @@
           {{ form.size.errors }}
         </fieldset>
         <button class="primary">
-          <span data-start>Создать подборку</span>
+          <span data-start>Подобрать кино</span>
           <svg><use href="#arrow"/></svg>
         </button>
       </form>

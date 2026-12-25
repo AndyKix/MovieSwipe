@@ -1,6 +1,6 @@
 <span class="poster">
   {% if item.poster %}
-    <img loading="lazy" src="{{ item.poster }}" alt="{{ item.name }}" width="500" height="750" draggable="false">
+    <img loading="lazy" src="{{ item.poster }}" alt="{% if not decorative %}{{ item.name }}{% endif %}" width="500" height="750" draggable="false">
   {% else %}
     <span>{{ item.name }}</span>
   {% endif %}

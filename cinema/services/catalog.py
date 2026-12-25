@@ -7,6 +7,7 @@ from django.db import transaction
 
 from cinema.models import Genre, Media, Room, RoomTitle, Title
 
+from .editorial import edit_movie
 from .images import image_path
 from .quality import EXCLUDED_GENRES, MIN_RATING, approved_fields
 
@@ -43,6 +44,7 @@ def refresh_title(client, kind, key, names):
         if type(runtime) is not int or not 0 < runtime < 32768:
             runtime = previous
         if genres and (kind == Media.TV or (runtime and runtime >= 60)):
+            fields["overview"], runtime = edit_movie(kind, key, fields["overview"], runtime)
             fields.update(
                 runtime_min=runtime,
                 poster_path=poster,
@@ -164,10 +166,10 @@ def featured_movies(titles):
 
 
 def homepage_catalog():
-    titles = Title.listed.prefetch_related("genres")
+    titles = Title.listed.defer("overview")
     movies = titles.filter(media_type=Media.MOVIE)
     features = list(featured_movies(titles))
-    # Each featured title needs a matching details dialog in the shelf.
+    # Show featured titles first, once each.
     other_movies = movies.exclude(pk__in=[t.pk for t in features]).order_by(
         "-vote_count", "pk"
     )
@@ -183,7 +185,7 @@ def homepage_catalog():
 
 
 def browse_titles(*, q, kind):
-    titles = Title.listed.prefetch_related("genres").order_by("-rating", "-vote_count", "pk")
+    titles = Title.listed.defer("overview").order_by("-rating", "-vote_count", "pk")
     if kind:
         titles = titles.filter(media_type=kind)
     if q:

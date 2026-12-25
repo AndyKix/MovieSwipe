@@ -1,0 +1,15 @@
+<div class="detail">
+  {% include "cinema/poster.html" with decorative=True %}
+  <div>
+    {% include "cinema/info.html" %}
+    <form class="watched-action" method="post" action="{% url 'watched' item.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="back" value="{% url 'title' item.pk %}">
+      {% if watched %}
+        <button class="text-link" name="action" value="remove"><svg aria-hidden="true"><use href="#undo"/></svg>Снять отметку «Уже смотрел»</button>
+      {% else %}
+        <button class="text-link" name="action" value="add"><svg aria-hidden="true"><use href="#seen"/></svg>Уже смотрел</button>
+      {% endif %}
+    </form>
+  </div>
+</div>

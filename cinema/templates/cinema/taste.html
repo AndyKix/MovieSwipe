@@ -1,9 +1,9 @@
 {% extends "cinema/base.html" %}
-{% block title %}Мой киновкус{% endblock %}
+{% block title %}Мои оценки{% endblock %}
 {% block content %}
   <section class="wrap room taste">
     <div class="taste-heading">
-      <h1>Мой киновкус</h1>
+      <h1>Мои оценки</h1>
       <div class="tabs" role="group" aria-label="Формат">
         <a href="{% url 'taste' %}" {% if not kind %}aria-current="page"{% endif %}>Всё</a>
         <a href="?kind=movie" {% if kind == 'movie' %}aria-current="page"{% endif %}>Фильмы</a>

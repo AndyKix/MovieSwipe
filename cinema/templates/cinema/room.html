@@ -25,7 +25,7 @@
       {% endif %}
     {% elif room.mode == "solo" %}
       <div class="taste-heading"><h1>Ваш выбор</h1>
-        <a class="text-link" href="{% url 'taste' %}"><svg aria-hidden="true"><use href="#taste"/></svg>Мой киновкус</a>
+        <a class="text-link" href="{% url 'taste' %}"><svg aria-hidden="true"><use href="#taste"/></svg>Мои оценки</a>
       </div>
       {% include "cinema/likes.html" %}
       <h2>{% if personal %}По вашим оценкам{% else %}С высоким рейтингом{% endif %}</h2>

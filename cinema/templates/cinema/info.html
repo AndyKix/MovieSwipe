@@ -1,4 +1,4 @@
-<h2>{{ item.name }}</h2>
+{% if standalone %}<h1>{{ item.name }}</h1>{% else %}<h2>{{ item.name }}</h2>{% endif %}
 <div class="meta">
   {% include "cinema/rating.html" %}
   {% if item.release_date %}<span>{{ item.release_date|date:"Y" }}</span>{% endif %}

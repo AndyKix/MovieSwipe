@@ -60,19 +60,90 @@ function landing() {
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
     });
   });
-  all('[data-details]').forEach(button => button.onclick = () => {
-    const dialog = document.getElementById(button.dataset.details);
-    const tile = dialog.closest('.tile');
-    // A featured movie can be opened while the TV tab is active.
-    if (tile.hidden) {
-      tile.hidden = false;
-      dialog.addEventListener('close', () => { tile.hidden = true; }, {once: true});
+}
+
+// One dialog for all shelves. The same links open a full page without JavaScript.
+function movieDetails() {
+  const dialog = find('#movie-details');
+  if (!dialog?.showModal) return;
+  const content = dialog.querySelector('[data-content]');
+  let current;
+  const resize = new ResizeObserver(() => {
+    const short = content.querySelector('.synopsis.short');
+    if (short) short.nextElementSibling.hidden = short.scrollHeight <= short.clientHeight + 1;
+  });
+
+  function setupDescription() {
+    const plot = content.querySelector('.synopsis');
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'text-link more';
+    toggle.hidden = true;
+    plot.id = 'movie-plot';
+    toggle.setAttribute('aria-controls', plot.id);
+    function expand(open) {
+      plot.classList.toggle('short', !open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.textContent = open ? 'Свернуть' : 'Читать полностью';
     }
-    dialog.showModal();
-  });
-  all('dialog').forEach(dialog => dialog.onclick = event => {
+    toggle.onclick = () => expand(plot.classList.contains('short'));
+    plot.after(toggle);
+    expand(false);
+    resize.observe(plot);
+  }
+
+  dialog.onclick = event => {
     if (event.target === dialog) dialog.close();
-  });
+  };
+  dialog.onclose = () => {
+    if (dialog.open) return;
+    current?.abort();
+    resize.disconnect();
+    content.replaceChildren();
+    dialog.removeAttribute('aria-labelledby');
+  };
+  // Open before Telegram checks the dialog state in its bubbling click handler.
+  document.addEventListener('click', async event => {
+    const link = event.target.closest('a[data-details]');
+    if (!link || event.defaultPrevented || event.button || event.ctrlKey ||
+        event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    current?.abort();
+    const controller = new AbortController();
+    current = controller;
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = 'Загружаем описание…';
+    content.replaceChildren(status);
+    dialog.showModal();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(link.href, {
+        headers: {'X-Requested-With': 'XMLHttpRequest'},
+        signal: controller.signal
+      });
+      if (!response.ok || response.redirected) throw new Error();
+      const html = await response.text();
+      if (!dialog.open || controller !== current) return;
+      content.innerHTML = html;
+      const title = content.querySelector('h2');
+      title.id = 'movie-heading';
+      dialog.setAttribute('aria-labelledby', title.id);
+      content.querySelector('[name=back]').value = location.pathname + location.search;
+      setupDescription();
+      dialog.scrollTop = 0;
+    } catch {
+      if (!dialog.open || controller !== current) return;
+      status.textContent = 'Не удалось загрузить описание.';
+      const fallback = document.createElement('a');
+      fallback.href = link.href;
+      fallback.className = 'text-link';
+      fallback.textContent = 'Открыть на отдельной странице';
+      content.replaceChildren(status, fallback);
+    } finally {
+      clearTimeout(timer);
+    }
+  }, true);
 }
 
 function roomStatus() {
@@ -196,6 +267,7 @@ document.addEventListener('error', event => {
   if (img.matches?.('.poster img')) img.replaceWith(document.createTextNode(img.alt));
 }, true);
 setupDeck();
+movieDetails();
 landing();
 roomStatus();
 bindBallot();

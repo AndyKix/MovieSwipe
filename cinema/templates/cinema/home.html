@@ -6,17 +6,17 @@
         <img alt="" width="1280" height="720" src="{{ movie.backdrop }}"
              {% if forloop.first %}fetchpriority="high"{% endif %}>
         <div class="caption">
-          <button class="film-link" data-details="title-{{ movie.id }}" aria-haspopup="dialog">
+          <a class="film-link" data-details href="{% url 'title' movie.pk %}" aria-haspopup="dialog">
             {{ movie.name }}{% if movie.release_date %} <span>{{ movie.release_date|date:"Y" }}</span>{% endif %}
-          </button>
+          </a>
         </div>
       </div>
     {% endfor %}
     <div class="wrap pitch">
-      <h1>Что смотрим<br>сегодня?</h1>
-      <p>Выберите кино для себя или найдите фильм, который понравится всем</p>
+      <h1>Что смотрим <br>сегодня?</h1>
+      <p>Выберите фильм или сериал для себя или проголосуйте вместе с друзьями.</p>
       <div class="hero-actions">
-        <a class="primary" href="{% url 'create' %}">Создать подборку <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="primary" href="{% url 'create' %}">Подобрать кино <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         {% if recent %}
           <a class="text-link" href="{% url 'room' recent.code %}">Продолжить раунд</a>
         {% endif %}

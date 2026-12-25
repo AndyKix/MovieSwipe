@@ -1,6 +1,6 @@
 {% if item.rating != None %}
   <span class="rating">
     <svg aria-hidden="true"><use href="#star"/></svg>
-    <span class="sr-only">Рейтинг TMDB</span>{{ item.rating|floatformat:1 }}
+    <span class="sr-only">Рейтинг TMDB </span>{{ item.rating|floatformat:1 }}
   </span>
 {% endif %}

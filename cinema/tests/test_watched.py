@@ -26,8 +26,10 @@ class WatchedTests(TestCase):
             )
             self.assertEqual(response.url, "/catalog/?page=1")
         self.assertEqual(Viewer.objects.get().watched.count(), 1)
-        self.assertContains(self.client.get("/list/"), "Снять отметку")
-        self.assertNotContains(Client().get("/list/"), "Снять отметку")
+        detail = f"/title/{self.title.pk}/"
+        self.assertContains(self.client.get("/list/"), f'href="{detail}"')
+        self.assertContains(self.client.get(detail), "Снять отметку")
+        self.assertNotContains(Client().get(detail), "Снять отметку")
         self.start()
         self.assertFalse(Room.objects.get().cards.filter(title=self.title).exists())
         self.client.post(self.url, {"action": "remove"})

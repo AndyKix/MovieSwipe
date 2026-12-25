@@ -7,13 +7,13 @@
     <meta name="theme-color" content="#111418">
     <title>{% block title %}Что смотрим сегодня?{% endblock %} · MovieSwipe</title>
     <link rel="icon" type="image/svg+xml" href="{% static 'cinema/logo.svg' %}?v=2">
-    <link rel="stylesheet" href="{% static 'cinema/style.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'cinema/style.css' %}?v=6">
     {% if request.resolver_match.url_name == "telegram" or request.session.telegram_user %}
       <link rel="stylesheet" href="{% static 'cinema/mini.css' %}?v=2">
       <script async id="telegram-sdk" src="https://telegram.org/js/telegram-web-app.js?65"></script>
       <script defer src="{% static 'cinema/telegram.js' %}?v=5"></script>
     {% endif %}
-    <script defer src="{% static 'cinema/app.js' %}?v=5"></script>
+    <script defer src="{% static 'cinema/app.js' %}?v=6"></script>
   </head>
   <body{% if request.session.telegram_user %} class="mini"{% endif %}>
     {% include 'cinema/icons.html' %}
@@ -30,9 +30,9 @@
             <svg aria-hidden="true"><use href="#catalog-icon"/></svg><span>Каталог</span>
           </a>
         {% endif %}
-        <a class="navlink" href="{% url 'taste' %}" aria-label="Киновкус"
+        <a class="navlink" href="{% url 'taste' %}" aria-label="Мои оценки"
            {% if request.resolver_match.url_name == 'taste' %}aria-current="page"{% endif %}>
-          <svg aria-hidden="true"><use href="#taste"/></svg><span>Киновкус</span>
+          <svg aria-hidden="true"><use href="#taste"/></svg><span>{% if request.session.telegram_user %}Оценки{% else %}Мои оценки{% endif %}</span>
         </a>
         <a class="navlink" href="{% url 'list' %}" aria-label="Мой список"
            {% if request.resolver_match.url_name == 'list' %}aria-current="page"{% endif %}>
@@ -53,6 +53,12 @@
       {% for message in messages %}<p role="alert" class="notice">{{ message }}</p>{% endfor %}
       {% block content %}{% endblock %}
     </main>
+    <dialog id="movie-details" aria-label="Информация о фильме или сериале">
+      <form method="dialog">
+        <button class="close" aria-label="Закрыть" autofocus><svg aria-hidden="true"><use href="#cross"/></svg></button>
+      </form>
+      <div data-content></div>
+    </dialog>
     <footer class="wrap">
       <span>MovieSwipe</span>
       <a href="{% url 'about' %}#credits">Данные и постеры TMDB</a>

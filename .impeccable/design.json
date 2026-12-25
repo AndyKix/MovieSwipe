@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T16:27:03Z",
+  "title": "MovieSwipe",
+  "extensions": {
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.22, 1, .36, 1)",
+        "purpose": "Переключение кадров"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "640px"
+      },
+      {
+        "name": "compact",
+        "value": "760px"
+      },
+      {
+        "name": "telegram",
+        "value": "860px"
+      },
+      {
+        "name": "rail",
+        "value": "1080px"
+      }
+    ]
+  },
+  "components": [],
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "58188912cbe05a292677ce1e63171f5fadc4e2870794095b0f446ca41287090b"
+  }
+}

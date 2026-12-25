@@ -1,0 +1,233 @@
+@font-face {
+  font-family: Onest; font-weight: 100 900; font-display: swap;
+  src: url("fonts/onest-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: Onest; font-weight: 100 900; font-display: swap;
+  src: url("fonts/onest-cyrillic-wght-normal.woff2") format("woff2");
+  unicode-range: U+0400-045F, U+0490-0491, U+2116;
+}
+
+:root {
+  --frame-ink: #fff;
+  --frame-sub: #e4ecf7;
+  --control: 44px;
+  scrollbar-color: var(--muted) var(--bg);
+  scroll-padding-block: 16px;
+  caret-color: var(--accent);
+  text-underline-offset: .2em;
+}
+::selection { color: var(--action-text); background: var(--action) }
+.skip { position: absolute; top: -100px; background: var(--panel); padding: 12px; z-index: 8 }
+.skip:focus { top: 10px; left: 10px }
+header { border-bottom: 1px solid var(--line) }
+header nav { min-height: 76px; gap: clamp(16px, 2.4vw, 36px) }
+.brand { gap: 9px; margin-right: auto; font-size: 24px; font-weight: 760; letter-spacing: -.035em; min-height: 44px }
+.brand i {
+  width: 39px; height: 36px;
+  background: var(--accent);
+  mask: url("logo.svg") center/contain no-repeat;
+  -webkit-mask: url("logo.svg") center/contain no-repeat;
+}
+.navlink { min-height: 44px; gap: 8px; font-size: 15px; font-weight: 520; color: var(--secondary) }
+.navlink svg { width: 20px; height: 20px; stroke-width: 1.8 }
+.navlink[aria-current], .navlink:hover { color: var(--accent) }
+.short { display: none }
+
+/* Shared actions and the film selector */
+.hero-actions a { width: fit-content; min-height: 52px; padding: 0 22px; white-space: nowrap }
+.hero-actions .primary { gap: 18px }
+.hero-actions .primary svg { width: 22px; height: 22px; stroke-width: 2 }
+.scene, .scene::after, .scene img { position: absolute; inset: 0 }
+.scene img { height: 100%; width: 100%; object-fit: cover; object-position: 50% 35% }
+.film-link {
+  display: grid; justify-items: start; gap: 10px; z-index: 1; color: var(--frame-ink);
+  position: absolute; bottom: 36px; left: 36px; right: 190px; width: fit-content;
+}
+.film-link strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: clamp(36px, 4vw, 68px); font-weight: 760; letter-spacing: -.035em;
+  line-height: 1.2; text-wrap: balance; overflow-wrap: anywhere;
+}
+.film-link:hover strong { text-decoration: underline }
+.film-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; font-size: 16px; color: var(--frame-sub) }
+.film-meta .rating { color: inherit }
+.switch { gap: 8px }
+.switch button, .close {
+  display: grid; place-items: center; width: var(--control); height: var(--control);
+  border-radius: var(--radius); border: 1px solid var(--line);
+}
+.switch svg, .close svg { width: 21px; height: 21px; stroke-width: 2 }
+.switch button:hover, .close:hover { background: var(--raised) }
+.close { background: var(--panel) }
+.frames .switch { position: absolute; bottom: 26px; right: 26px; z-index: 1 }
+.frames .switch button { background: #13161ba8; border-color: #ffffff52 }
+.frames .switch button:hover { background: var(--bg) }
+.track { display: flex; gap: 4px; align-items: center }
+.track i { width: 6px; height: 6px; border-radius: 4px; background: #ffffff87 }
+.track .active { width: 22px; background: var(--accent) }
+.shelf { row-gap: 20px }
+.shelf h2 { font-size: clamp(22px, 2vw, 30px) }
+.tile b { letter-spacing: -.015em }
+.tile-meta { font-size: 14px }
+.tile .poster img { transition: transform 320ms var(--ease) }
+@media (hover: hover) {
+  .tile a:hover img { transform: scale(1.045) }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track i { transition: width 240ms var(--ease), background-color 240ms var(--ease) }
+  .scene:not([hidden]) img { animation: reveal 440ms var(--ease) }
+  @keyframes reveal { from { opacity: .7; transform: scale(1.015) } }
+}
+
+/* Cinema. A persistent collection rail, then a wide film in focus. */
+.hero { width: var(--wrap); margin: 36px auto 24px }
+.pitch { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; flex-wrap: wrap }
+.pitch h1 { font-size: clamp(28px, 2.6vw, 42px); letter-spacing: -.03em; margin: 0; line-height: 1.08; font-weight: 760 }
+.pitch h1 br { display: none }
+.pitch p { order: 2; flex-basis: 100% }
+.hero-actions { display: flex; align-items: center; gap: 12px; margin: 0 0 0 auto }
+.resume { order: 3 }
+.frames { isolation: isolate; background: var(--panel); color: var(--frame-ink); position: relative; height: clamp(320px, 29vw, 490px); overflow: hidden; border-radius: 12px }
+.scene::after { content: ""; pointer-events: none; background: linear-gradient(0deg, #09080df2, transparent 64%), linear-gradient(90deg,#09080da8,transparent 58%) }
+@media (min-width: 1080px) {
+  body { margin-left: var(--rail) }
+  header {
+    position: fixed; inset: 0 auto 0 0; width: var(--rail); overflow-y: auto;
+    border-right: 1px solid var(--line); background: var(--panel);
+  }
+  header nav.wrap { flex-direction: column; align-items: stretch; gap: 6px; width: 100%; padding: 28px 14px }
+  .brand { margin: 0 0 32px 8px; font-size: 22px }
+  .navlink { border-radius: var(--radius); font-size: 15px; min-height: 50px; padding-inline: 12px; gap: 12px }
+  .navlink:hover { background: var(--raised); color: var(--text) }
+  .navlink[aria-current] { color: var(--accent); background: var(--tint) }
+}
+
+/* Common controls and reading rhythm outside the home page */
+.narrow:has(#settings) { max-width: 580px; margin-top: 24px }
+#settings { background: none; border: 0; padding: 0; gap: 20px }
+#settings .audience svg { width: 24px; height: 24px }
+#settings legend, #settings label[for] { font-weight: 600 }
+#settings .choices label { font-weight: 500 }
+.filters { border-block: 1px solid var(--line) }
+.filters summary {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 54px; cursor: pointer; font-weight: 570; color: var(--secondary);
+}
+.filters summary::-webkit-details-marker { display: none }
+.filters summary:hover, .filters[open] summary { color: var(--accent) }
+.filters[open] summary svg { transform: rotate(90deg) }
+.filters > :not(summary) { margin-block: 12px 20px }
+#settings > .primary { min-height: 52px }
+.panel, dialog { --line: color-mix(in srgb, var(--text) 17%, transparent) }
+.reactions button:hover { border-color: currentColor }
+.reactions button[value="2"] kbd { color: inherit; border-color: currentColor }
+.context + .lobby h1 { margin-bottom: 12px }
+.taste-heading { justify-content: space-between }
+.taste-empty { padding-block: 24px 8px; max-width: 42ch }
+.taste-empty h2 { font-size: 26px; line-height: 1.2; margin-bottom: 14px }
+.room > h2 + p { font-size: 15px; margin-top: 6px }
+.room > p + h2 { margin-top: 24px }
+.room > h2 { margin-bottom: 10px }
+.about { width: min(var(--wrap), 68ch) }
+.about h2 { font-size: 23px }
+.history:hover { background: var(--tint) }
+.ballot { border: 0; background: transparent; padding-inline: 0 }
+@media (max-width: 1060px) {
+  header nav { gap: 18px }
+  .navlink { font-size: 14px }
+  .brand { font-size: 21px }
+  .hero-actions a { padding-inline: 16px }
+  .film-link { left: 18px; right: 116px; bottom: 20px }
+  .frames .switch { right: 16px; bottom: 20px }
+  .track { display: none }
+}
+@media (min-width: 761px) and (max-width: 940px) {
+  header .navlink svg { display: none }
+  .hero-actions { gap: 8px }
+  .hero-actions a { font-size: 15px; padding-inline: 14px }
+  .hero-actions .primary { gap: 8px }
+}
+@media (max-width: 760px) {
+  header nav { gap: 0; min-height: 62px }
+  .brand { gap: 7px; font-size: 20px }
+  .brand i { width: 32px }
+  header .navlink { width: 44px; justify-content: center }
+  body:not(.mini) header .navlink span { display: none }
+  .hero-actions { gap: 10px }
+  .hero-actions a { padding-inline: 14px; min-height: 50px; font-size: 15px }
+  .hero-actions .primary { flex: 1; gap: 10px }
+  .film-link {
+    left: 16px; bottom: 14px; right: 114px; gap: 4px; max-width: calc(100% - 130px);
+  }
+  .film-meta { font-size: 13px; gap: 4px 8px }
+  .film-meta .rating { font-size: inherit }
+  .frames .switch { bottom: 14px; right: 12px }
+  .switch { gap: 5px }
+  .shelf { margin-top: 20px; row-gap: 14px }
+  .shelf .heading { gap: 8px; justify-content: space-between }
+  .shelf h2 { font-size: 20px }
+  :root { --wrap: calc(100% - 32px) }
+  .hero { margin: 24px auto 0 }
+  .pitch { display: block; margin-bottom: 22px }
+  .pitch p { font-size: 15px; margin-top: 10px }
+  .pitch h1 { font-size: clamp(24px, 6.9vw, 40px) }
+  .hero-actions { margin-top: 16px }
+  .resume { margin-top: 8px }
+  .frames { height: clamp(244px, 68vw, 340px) }
+  .scene img { object-position: 48% center }
+  .film-link strong { font-size: clamp(19px, 5.4vw, 30px) }
+  .tabs :is(button,a) { padding-inline: 10px }
+  .tabs { gap: 2px }
+  .filters summary { min-height: 50px }
+  .narrow:has(#settings) { margin-top: 14px }
+  .taste-empty { margin-top: 20px }
+  .shelf .heading { grid-column: 1 / -1 }
+  .shelf .switch { grid-column: 2; grid-row: 3 }
+}
+@media (max-width: 640px) {
+  .catalog-link { font-size: 14px }
+  .tabs :is(button,a) { font-size: 14px }
+  .shelf h2 { font-size: 18px }
+  .chart .tabs button { font-size: 17px }
+}
+@media (max-width: 390px) {
+  .hero-actions a { padding-inline: 10px }
+  .pitch .secondary svg, .film-meta > span:last-child:not(.rating) { display: none }
+  .reactions button { font-size: 13px }
+  .shelf .tabs :is(button,a) { font-size: 13px; padding-inline: 8px }
+}
+@media (max-width: 355px) {
+  .hero-actions .primary { gap: 4px }
+  .shelf .tabs { gap: 0 }
+}
+@media (max-height: 540px) and (min-width: 550px) {
+  .hero .pitch p { display: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile .poster img { transition: none }
+}
+
+@media (max-width: 640px) {
+  body:not(.mini) { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) }
+  body:not(.mini) header {
+    position: fixed; inset: auto 0 0; z-index: 4; background: var(--panel);
+    border-block: 1px solid var(--line) 0; padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body:not(.mini) header nav { width: 100%; min-height: 64px }
+  body:not(.mini) header :is(.brand, .navlink) {
+    flex-direction: column; justify-content: center; gap: 5px; flex: 1; height: 64px;
+    font-size: clamp(10px, 2.9vw, 12px); letter-spacing: 0; font-weight: 500; margin: 0;
+  }
+  body:not(.mini) header span:not(:has(+ .short)) { display: inline }
+  body:not(.mini) header .brand span:first-of-type { display: none }
+  body:not(.mini) header .brand i { width: 26px; height: 21px }
+  body:not(.mini) header .brand[aria-current] { color: var(--accent) }
+  :root { scroll-padding-bottom: 84px }
+}
+@media (max-width: 390px) {
+  .film-link strong { font-size: 18px }
+}

@@ -4,35 +4,34 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#111418">
+    <meta name="theme-color" content="#13161b">
     <title>{% block title %}Что смотрим сегодня?{% endblock %} · MovieSwipe</title>
-    <link rel="icon" type="image/svg+xml" href="{% static 'cinema/logo.svg' %}?v=2">
-    <link rel="stylesheet" href="{% static 'cinema/style.css' %}?v=6">
+    <link rel="icon" type="image/svg+xml" href="{% static 'cinema/logo.svg' %}?v=3">
+    <link rel="stylesheet" href="{% static 'cinema/style.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'cinema/screens.css' %}?v=1">
     {% if request.resolver_match.url_name == "telegram" or request.session.telegram_user %}
-      <link rel="stylesheet" href="{% static 'cinema/mini.css' %}?v=2">
+      <link rel="stylesheet" href="{% static 'cinema/mini.css' %}?v=4">
       <script async id="telegram-sdk" src="https://telegram.org/js/telegram-web-app.js?65"></script>
-      <script defer src="{% static 'cinema/telegram.js' %}?v=5"></script>
+      <script defer src="{% static 'cinema/telegram.js' %}?v=7"></script>
     {% endif %}
-    <script defer src="{% static 'cinema/app.js' %}?v=6"></script>
+    <script defer src="{% static 'cinema/app.js' %}?v=8"></script>
   </head>
   <body{% if request.session.telegram_user %} class="mini"{% endif %}>
     {% include 'cinema/icons.html' %}
+    <a class="skip" href="#main">К содержанию</a>
     <header>
       <nav class="wrap" aria-label="Основное меню">
-        <a class="brand" href="{% url 'home' %}" aria-label="Главная"
+        <a class="brand" href="{% url 'home' %}" aria-label="MovieSwipe · Главная"
            {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}>
-          <img width="36" height="32" src="{% static 'cinema/logo.svg' %}?v=2" alt="">
-          {% if request.session.telegram_user %}Главная{% else %}MovieSwipe{% endif %}
+          <i aria-hidden="true"></i><span>MovieSwipe</span><span class="short">Главная</span>
         </a>
-        {% if request.session.telegram_user %}
-          <a class="navlink" href="{% url 'catalog' %}"
-             {% if request.resolver_match.url_name == 'catalog' %}aria-current="page"{% endif %}>
-            <svg aria-hidden="true"><use href="#catalog-icon"/></svg><span>Каталог</span>
-          </a>
-        {% endif %}
+        <a class="navlink" aria-label="Каталог" href="{% url 'catalog' %}"
+           {% if request.resolver_match.url_name == 'catalog' %}aria-current="page"{% endif %}>
+          <svg aria-hidden="true"><use href="#catalog-icon"/></svg><span>Каталог</span>
+        </a>
         <a class="navlink" href="{% url 'taste' %}" aria-label="Мои оценки"
            {% if request.resolver_match.url_name == 'taste' %}aria-current="page"{% endif %}>
-          <svg aria-hidden="true"><use href="#taste"/></svg><span>{% if request.session.telegram_user %}Оценки{% else %}Мои оценки{% endif %}</span>
+          <svg aria-hidden="true"><use href="#taste"/></svg><span>Мои оценки</span><span class="short">Оценки</span>
         </a>
         <a class="navlink" href="{% url 'list' %}" aria-label="Мой список"
            {% if request.resolver_match.url_name == 'list' %}aria-current="page"{% endif %}>
@@ -40,7 +39,7 @@
         </a>
         <a class="navlink" href="{% url 'about' %}" aria-label="Как это работает"
            {% if request.resolver_match.url_name == 'about' %}aria-current="page"{% endif %}>
-          <svg aria-hidden="true"><use href="#help"/></svg><span>{% if request.session.telegram_user %}Помощь{% else %}Как это работает{% endif %}</span>
+          <svg aria-hidden="true"><use href="#help"/></svg><span>Как это работает</span><span class="short">Помощь</span>
         </a>
         {% if request.session.telegram_user %}
           <button type="button" class="navlink" id="screen-mode" hidden>

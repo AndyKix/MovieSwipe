@@ -12,9 +12,13 @@ body {
   min-height: var(--height);
   padding: var(--top) var(--right) var(--bottom) var(--left);
 }
-.mini header nav { gap: clamp(12px, 2vw, 32px) }
-.mini .brand { font-size: 15px }
-.mini .brand img { width: 28px; height: 24px }
+@media (min-width: 1080px) {
+  .mini header { top: var(--top); bottom: var(--bottom); left: var(--left) }
+}
+@media (min-width: 861px) and (max-width: 1079px) {
+  .mini header nav { gap: 16px }
+  .mini header .navlink svg { display: none }
+}
 .mini header [aria-current] { color: var(--accent) }
 .mini .narrow > .back, .mini .catalog > .back { display: none }
 .mini dialog {
@@ -30,35 +34,33 @@ body {
     position: fixed;
     inset: auto 0 0;
     z-index: 5;
-    background: var(--bg);
+    background: var(--panel);
     border-top: 1px solid var(--line); border-bottom: 0;
     padding: 0 var(--right) var(--bottom) var(--left);
   }
-  .mini header nav { width: min(100%, 560px); gap: 0; height: var(--dock) }
+  .mini header .navlink svg { display: block }
+  .mini header span:has(+ .short) { display: none }
+  .mini header .short { display: inline }
+  .mini header nav { min-height: 0; width: min(100%, 560px); gap: 0; height: var(--dock) }
   .mini header :is(.brand, .navlink) {
     flex-direction: column;
     flex: 1;
     justify-content: center;
     height: 100%;
-    min-width: 0;
+    min-width: 0; min-height: 0; letter-spacing: 0;
     margin: 0;
     font-size: clamp(10px, 2.85vw, 12px);
     font-weight: 500;
     line-height: 14px;
     gap: 5px;
   }
-  .mini header .navlink span { display: block }
+  .mini header .brand i { width: 26px; height: 21px }
   .mini header svg { width: 21px; height: 21px }
-  .mini header .brand img { width: 25px; height: 21px }
-  .mini header .brand:not([aria-current]) { color: var(--secondary) }
-  .mini header .brand:not([aria-current]) img { filter: grayscale(1) }
   .mini header nav:has(#screen-mode:not([hidden])) [aria-label="Как это работает"] { display: none }
 }
 @media (max-width: 640px) {
   :root { --wrap: calc(100% - 32px) }
-  .mini h1 { font-size: 26px; margin-bottom: 16px }
-  .mini .pitch { padding-block: clamp(90px, 17svh, 154px) 8px }
-  .mini .pitch h1 { font-size: clamp(28px, 8.6vw, 38px); margin: 0 }
+  .mini :not(.pitch) > h1 { font-size: 26px; margin-bottom: 16px }
   .mini .shelf { margin-top: 10px }
   .mini .shelf .switch { display: none }
   .mini .catalog-link { grid-column: 1 / -1 }
@@ -66,7 +68,9 @@ body {
   .mini .room { padding-top: 16px }
   .mini .taste-heading { row-gap: 4px }
   .mini .taste-heading h1 { margin-bottom: 0 }
-  .mini .panel { padding: 12px }
+  .mini .panel:not(.ballot) { padding: 12px }
+  .mini .pitch { margin-bottom: 16px }
+  .mini .frames { height: clamp(174px, 33svh, 290px) }
   .mini .setup { gap: 16px }
   .mini .audience label { padding: 4px; font-size: 12px }
   .mini .context { margin: 0; font-size: 13px }
@@ -83,5 +87,4 @@ body {
 @media (max-height: 540px) and (max-width: 860px) {
   :root { --dock: 48px }
   .mini header .navlink, .mini header .brand { gap: 2px }
-  .mini .pitch { padding-top: 70px }
 }

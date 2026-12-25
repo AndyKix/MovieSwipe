@@ -62,8 +62,13 @@
     if (!app.initData && !document.body.classList.contains('mini')) return;
     app.expand();
     if (app.isVersionAtLeast('6.9')) {
-      app.setHeaderColor('#111418');
-      app.setBackgroundColor('#111418');
+      const theme = getComputedStyle(document.documentElement);
+      const background = theme.getPropertyValue('--bg').trim();
+      app.setHeaderColor(background);
+      app.setBackgroundColor(background);
+      if (app.isVersionAtLeast('7.10') && app.setBottomBarColor) {
+        app.setBottomBarColor(theme.getPropertyValue('--panel').trim());
+      }
     }
     if (launch) {
       if (app.initData) submit(app.initData);

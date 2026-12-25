@@ -1,39 +1,52 @@
 {% extends "cinema/base.html" %}
 {% block content %}
-  <section class="hero" aria-label="Кадры из фильмов">
-    {% for movie in features %}
-      <div class="scene" {% if not forloop.first %}hidden{% endif %}>
-        <img alt="" width="1280" height="720" src="{{ movie.backdrop }}"
-             {% if forloop.first %}fetchpriority="high"{% endif %}>
-        <div class="caption">
-          <a class="film-link" data-details href="{% url 'title' movie.pk %}" aria-haspopup="dialog">
-            {{ movie.name }}{% if movie.release_date %} <span>{{ movie.release_date|date:"Y" }}</span>{% endif %}
-          </a>
-        </div>
-      </div>
-    {% endfor %}
-    <div class="wrap pitch">
+  <section class="hero{% if not features %} no-frame{% endif %}" aria-label="Подбор кино">
+    <div class="pitch">
       <h1>Что смотрим <br>сегодня?</h1>
-      <p>Выберите фильм или сериал для себя или проголосуйте вместе с друзьями.</p>
+      <p>Выбирайте фильмы и сериалы свайпами. Голосуйте сами или вместе с друзьями.</p>
       <div class="hero-actions">
         <a class="primary" href="{% url 'create' %}">Подобрать кино <svg aria-hidden="true"><use href="#arrow"/></svg></a>
-        {% if recent %}
-          <a class="text-link" href="{% url 'room' recent.code %}">Продолжить раунд</a>
-        {% endif %}
+        <a class="secondary" href="{% url 'catalog' %}"><svg aria-hidden="true"><use href="#catalog-icon"/></svg>Каталог</a>
       </div>
-      {% if features|length > 1 %}
-        <div class="switch">
-          <button data-scene="-1" aria-label="Предыдущий кадр"><svg class="flip"><use href="#next"/></svg></button>
-          <button data-scene="1" aria-label="Следующий кадр"><svg><use href="#next"/></svg></button>
-        </div>
+      {% if recent %}
+        <a class="text-link resume" href="{% url 'room' recent.code %}"><svg aria-hidden="true"><use href="#undo"/></svg>Продолжить раунд</a>
       {% endif %}
     </div>
+    {% if features %}
+      <div class="frames" aria-label="Кадры из фильмов" role="group">
+        <div aria-live="polite" aria-atomic="true">
+          {% for movie in features %}
+            <div class="scene" {% if not forloop.first %}hidden{% endif %}>
+              <img alt="" width="1280" height="720"
+                   {% if forloop.first %}src="{{ movie.backdrop }}" fetchpriority="high"{% else %}data-src="{{ movie.backdrop }}"{% endif %}>
+              <a class="film-link" data-details href="{% url 'title' movie.pk %}" aria-haspopup="dialog">
+                <strong>{{ movie.name }}</strong>
+                <span class="film-meta">
+                  {% if movie.release_date %}{{ movie.release_date|date:"Y" }}{% endif %}
+                  {% include "cinema/rating.html" with item=movie %}
+                  {% if movie.runtime_min %}<span>{{ movie.duration }}</span>{% endif %}
+                </span>
+              </a>
+            </div>
+          {% endfor %}
+        </div>
+        {% if features|length > 1 %}
+          <div class="switch" hidden>
+            <button data-scene="-1" aria-label="Предыдущий кадр"><svg class="flip"><use href="#next"/></svg></button>
+            <span class="track" aria-hidden="true">
+              {% for movie in features %}<i{% if forloop.first %} class="active"{% endif %}></i>{% endfor %}
+            </span>
+            <button data-scene="1" aria-label="Следующий кадр"><svg><use href="#next"/></svg></button>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
   </section>
   <div class="wrap landing">
     <section class="shelf">
       <div class="heading">
         <h2>В подборке</h2>
-        <div class="tabs">
+        <div class="tabs" role="group" aria-label="Формат подборки">
           <button data-filter="movie" aria-pressed="true">Фильмы</button>
           <button data-filter="tv" aria-pressed="false">Сериалы</button>
         </div>
@@ -45,7 +58,7 @@
       <a class="text-link catalog-link" href="{% url 'catalog' %}">
         Весь каталог · {{ total }} <svg aria-hidden="true"><use href="#arrow"/></svg>
       </a>
-      <div class="switch">
+      <div class="switch" hidden>
         <button data-shift="-1" aria-label="Назад"><svg class="flip"><use href="#next"/></svg></button>
         <button data-shift="1" aria-label="Вперёд"><svg><use href="#next"/></svg></button>
       </div>

@@ -33,30 +33,33 @@
           {{ form.media_type.errors }}
         </fieldset>
         <fieldset>
-          <legend>Жанры <small>Можно несколько</small></legend>
-          <div class="select-tags">
-            {% for genre in form.genres %}
-              <label data-genre="{{ genre.data.value.instance.media_type }}">{{ genre.tag }}<span>{{ genre.choice_label }}</span></label>
-            {% endfor %}
-          </div>
-          {{ form.genres.errors }}
-        </fieldset>
-        <div class="pair">
-          <div>
-            <label for="{{ form.rating.id_for_label }}">Рейтинг от</label>
-            {{ form.rating }}{{ form.rating.errors }}
-          </div>
-          <div>
-            <label for="{{ form.minutes.id_for_label }}" id="duration-label">Время, мин</label>
-            {{ form.minutes }}
-            {{ form.minutes.errors }}
-          </div>
-        </div>
-        <fieldset>
           <legend>Карточек в раунде</legend>
           <div class="choices">{{ form.size }}</div>
           {{ form.size.errors }}
         </fieldset>
+        <details class="filters"{% if form.is_bound %} open{% endif %}>
+          <summary>Жанры, рейтинг и время <svg aria-hidden="true"><use href="#next"/></svg></summary>
+          <fieldset>
+            <legend>Жанры <small>Можно несколько</small></legend>
+            <div class="select-tags">
+              {% for genre in form.genres %}
+                <label data-genre="{{ genre.data.value.instance.media_type }}">{{ genre.tag }}<span>{{ genre.choice_label }}</span></label>
+              {% endfor %}
+            </div>
+            {{ form.genres.errors }}
+          </fieldset>
+          <div class="pair">
+            <div>
+              <label for="{{ form.rating.id_for_label }}">Рейтинг от</label>
+              {{ form.rating }}{{ form.rating.errors }}
+            </div>
+            <div>
+              <label for="{{ form.minutes.id_for_label }}" id="duration-label">Время, мин</label>
+              {{ form.minutes }}
+              {{ form.minutes.errors }}
+            </div>
+          </div>
+        </details>
         <button class="primary">
           <span data-start>Подобрать кино</span>
           <svg><use href="#arrow"/></svg>

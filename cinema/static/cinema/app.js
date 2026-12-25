@@ -19,7 +19,7 @@ function setupDeck() {
       label.hidden = label.dataset.genre !== media;
       label.querySelector('input').disabled = label.hidden;
     });
-    find('#duration-label').textContent = media === 'tv' ? 'Первая серия, мин' : 'Фильм, мин';
+    find('#duration-label').textContent = media === 'tv' ? 'Серия до, мин' : 'Фильм до, мин';
   }
   form.addEventListener('change', setMedia);
   setMedia();
@@ -27,19 +27,29 @@ function setupDeck() {
 
 function landing() {
   const scenes = all('.scene');
+  if (scenes.length > 1) find('.frames .switch').hidden = false;
+  const marks = all('.track i');
   let active = 0;
   all('[data-scene]').forEach(button => button.onclick = () => {
     scenes[active].hidden = true;
     active = (active + Number(button.dataset.scene) + scenes.length) % scenes.length;
+    const image = scenes[active].querySelector('img');
+    if (image.dataset.src) {
+      image.src = image.dataset.src;
+      delete image.dataset.src;
+    }
     scenes[active].hidden = false;
+    marks.forEach((mark, i) => mark.classList.toggle('active', i === active));
   });
   const strip = find('.strip');
+  if (!strip) return;
   function updateShelf() {
     const empty = !strip.querySelector('.tile:not([hidden])');
     find('.shelf .empty').hidden = !empty;
-    all('[data-shift]').forEach(button => button.disabled = empty);
+    find('.shelf .switch').hidden = empty || strip.scrollWidth <= strip.clientWidth + 1;
   }
-  if (strip) updateShelf();
+  updateShelf();
+  window.addEventListener('resize', updateShelf);
   all('[data-filter]').forEach(button => button.onclick = () => {
     all('[data-filter]').forEach(tab => {
       tab.setAttribute('aria-pressed', String(tab === button));
@@ -262,10 +272,14 @@ function bindBallot() {
   };
 }
 
-document.addEventListener('error', event => {
-  const img = event.target;
-  if (img.matches?.('.poster img')) img.replaceWith(document.createTextNode(img.alt));
-}, true);
+function fallbackImage(img) {
+  if (img.matches?.('.scene img')) img.hidden = true;
+  if (!img.matches?.('.poster img')) return;
+  const label = img.alt || img.closest('.tile')?.querySelector('b')?.textContent;
+  img.replaceWith(document.createTextNode(label || 'Нет постера'));
+}
+document.addEventListener('error', event => fallbackImage(event.target), true);
+all('img[src]').filter(img => img.complete && !img.naturalWidth).forEach(fallbackImage);
 setupDeck();
 movieDetails();
 landing();

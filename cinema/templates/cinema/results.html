@@ -13,7 +13,7 @@
     <article class="match">
       {% include "cinema/poster.html" with item=result.title %}
       <div class="identity">
-        <h3>{{ result.title.name }}</h3>
+        <h2>{{ result.title.name }}</h2>
         <small>{% if result.title.release_date %}{{ result.title.release_date|date:"Y" }} · {% endif %}{{ result.title.duration }}</small>
       </div>
       <dl class="tally">

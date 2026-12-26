@@ -93,17 +93,36 @@ header nav { min-height: 76px; gap: clamp(16px, 2.4vw, 36px) }
 .resume { order: 3 }
 .frames { isolation: isolate; background: var(--panel); color: var(--frame-ink); position: relative; height: clamp(320px, 29vw, 490px); overflow: hidden; border-radius: 12px }
 .scene::after { content: ""; pointer-events: none; background: linear-gradient(0deg, #111418f2, transparent 64%), linear-gradient(90deg,#111418a8,transparent 58%) }
+.rail-home { display: none }
 @media (min-width: 1080px) {
   body { margin-left: var(--rail) }
   header {
     position: fixed; inset: 0 auto 0 0; width: var(--rail); overflow-y: auto;
-    border-right: 1px solid var(--line); background: var(--panel);
+    border: 0; background: var(--bg);
   }
-  header nav.wrap { flex-direction: column; align-items: stretch; gap: 6px; width: 100%; padding: 28px 14px }
-  .brand { margin: 0 0 32px 8px; font-size: 22px }
-  .navlink { border-radius: var(--radius); font-size: 15px; min-height: 50px; padding-inline: 12px; gap: 12px }
-  .navlink:hover { background: var(--raised); color: var(--text) }
-  .navlink[aria-current] { color: var(--accent); background: var(--tint) }
+  header nav.wrap {
+    flex-direction: column; align-items: stretch; gap: 4px;
+    width: 100%; min-height: 100%; padding: 40px 12px 24px 20px;
+  }
+  header .brand {
+    margin: 0 0 22px 10px; font-size: 20px; font-weight: 680;
+    gap: 8px;
+  }
+  header .brand span { color: var(--text) }
+  header .brand i { width: 32px; height: 28px }
+  .rail-home { display: flex }
+  .navlink {
+    min-height: 44px; padding-inline: 14px; gap: 12px; border-radius: var(--radius);
+    font-size: 14px; font-weight: 500;
+  }
+  .navlink svg { width: 19px; height: 19px; stroke-width: 1.65; color: var(--muted) }
+  .rail-help { margin-top: auto }
+  .rail-help, #screen-mode { color: var(--muted) }
+  .navlink:hover { background: var(--panel); color: var(--text) }
+  .navlink[aria-current], .brand[aria-current] + .rail-home {
+    color: var(--accent); background: var(--tint);
+  }
+  .navlink:is(:hover, [aria-current]) svg, .brand[aria-current] + .rail-home svg { color: inherit }
 }
 
 /* Common controls and reading rhythm outside the home page */
